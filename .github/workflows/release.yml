@@ -1,0 +1,57 @@
+# Push a tag like v0.1.1 to build, test and publish litepen.exe as a GitHub release.
+# The website's download button always points at the newest release, so nothing else needs updating.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Installs the toolchain pinned in rust-toolchain.toml.
+      - name: Install Rust
+        run: rustup show
+
+      - name: Check the tag matches Cargo.toml
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ("v$version" -ne "${{ github.ref_name }}") { throw "Tag ${{ github.ref_name }} does not match Cargo.toml version $version" }
+
+      # The capture test needs an interactive desktop, which CI runners do not have.
+      - name: Test
+        run: cargo test --locked -- --skip capture::tests::captures_requested_size
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Checksum
+        shell: pwsh
+        run: |
+          Copy-Item target/release/litepen.exe litepen.exe
+          $hash = (Get-FileHash litepen.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  litepen.exe" | Out-File -Encoding ascii litepen.exe.sha256
+          "SHA256=$hash" >> $env:GITHUB_ENV
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = @"
+          Portable Windows x64 build. No installer: run litepen.exe and it appears in the system tray.
+
+          **SHA-256:** ``$env:SHA256``
+
+          Windows may show "Windows protected your PC" because Litepen is not code-signed yet. Select **More info**, then **Run anyway**. To verify the file, run ``Get-FileHash litepen.exe`` in PowerShell and compare it with the checksum above.
+
+          Built by GitHub Actions from commit ${{ github.sha }}.
+          "@
+          gh release create "${{ github.ref_name }}" litepen.exe litepen.exe.sha256 --title "Litepen ${{ github.ref_name }}" --notes $notes
