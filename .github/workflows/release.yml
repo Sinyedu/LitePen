@@ -35,7 +35,10 @@ jobs:
         shell: pwsh
         run: |
           $version = "${{ github.ref_name }}".TrimStart("v")
-          $section = [regex]::Match((Get-Content CHANGELOG.md -Raw), "(?ms)^## \[$([regex]::Escape($version))\][^\r\n]*\r?\n(.*?)(?=^## \[|^\[[^\]]+\]: )").Groups[1].Value.Trim()
+          # The section runs to the next version heading or the end of the file. The block of
+          # comparison links at the very end belongs to no version, so it is stripped.
+          $section = [regex]::Match((Get-Content CHANGELOG.md -Raw), "(?ms)^## \[$([regex]::Escape($version))\][^\r\n]*\r?\n(.*?)(?=^## \[|\z)").Groups[1].Value
+          $section = ($section -replace '(?m)(^\[[^\]]+\]: \S+[ \t]*(\r?\n|\z))+\z', '').Trim()
           if (-not $section) { throw "CHANGELOG.md has no section for $version" }
           $section | Out-File -Encoding utf8 changelog-section.md
 

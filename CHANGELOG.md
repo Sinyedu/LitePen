@@ -22,6 +22,7 @@ All notable changes to Litepen are documented here. The format follows
 ### Added
 
 - `-` and `+` (also `=`) change the stroke size, in addition to `[` and `]`.
+- Website: the drawing demo works with touch and pen, its shortcuts apply only while it has focus, and tap targets are larger.
 
 ## [0.1.1] - 2026-12-05
 
@@ -31,6 +32,11 @@ All notable changes to Litepen are documented here. The format follows
 - Clicks on drawn pixels pass through in click-through mode.
 - A taken `Ctrl+Alt+D` hotkey no longer aborts startup.
 - The toolbar stays interactive, in its own window above the annotation window.
+
+### Added
+
+- Website: an interactive drawing demo, and privacy and terms pages.
+- Release workflow: pushing a `v*` tag builds, tests and publishes `litepen.exe` with its SHA-256 checksum.
 
 ## [0.1.0] - 2026-12-05
 

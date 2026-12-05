@@ -90,7 +90,7 @@ When behavior or shortcuts change, update all of these together:
 
 ## Releases
 
-The version lives only in `Cargo.toml`; the website reads it at build time. To release, bump the version (and `Cargo.lock`) and rename `[Unreleased]` in `CHANGELOG.md` to the new version and date in a pull request (release notes come from that section, and the release fails without it), merge it, then push a tag `vX.Y.Z` on the merge commit. `release.yml` checks that the tag matches `Cargo.toml`, tests, builds, checksums, and publishes `litepen.exe`; the website's download link always serves the newest release. Agents may prepare the version-bump pull request; the maintainer merges it and pushes the tag. Never commit build output (`target/`, `web/dist/`, `web/node_modules/`).
+The version lives only in `Cargo.toml`; the website reads it at build time. To release, bump the version (and `Cargo.lock`) and update `CHANGELOG.md` in a pull request (rename `[Unreleased]` to the new version and date, add a fresh empty `[Unreleased]` above it, add the version's comparison link and move the `[Unreleased]` link's base to the new tag; release notes come from that section, and the release fails without it), merge it, then push a tag `vX.Y.Z` on the merge commit. `release.yml` checks that the tag matches `Cargo.toml`, tests, builds, checksums, and publishes `litepen.exe`; the website's download link always serves the newest release. Agents may prepare the version-bump pull request; the maintainer merges it and pushes the tag. Never commit build output (`target/`, `web/dist/`, `web/node_modules/`).
 
 ## Pull requests
 
