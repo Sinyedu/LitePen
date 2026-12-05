@@ -226,10 +226,10 @@ impl App {
         let Some(mut layered) = self.layered.take() else {
             return;
         };
-        if let Some(buf) = layered.buffer(size.width, size.height) {
-            if let Some(mut pm) = PixmapMut::from_bytes(buf, size.width, size.height) {
-                self.render(&mut pm);
-            }
+        if let Some(buf) = layered.buffer(size.width, size.height)
+            && let Some(mut pm) = PixmapMut::from_bytes(buf, size.width, size.height)
+        {
+            self.render(&mut pm);
         }
         layered.present();
         self.layered = Some(layered);
@@ -267,10 +267,8 @@ impl App {
         self.erasing = false;
         self.drag = None;
         self.popup = None;
-        if on {
-            if let Some(w) = &self.ui_window {
-                w.focus_window();
-            }
+        if on && let Some(w) = &self.ui_window {
+            w.focus_window();
         }
         self.request_redraw();
     }

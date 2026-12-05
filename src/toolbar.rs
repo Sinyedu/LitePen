@@ -783,11 +783,11 @@ pub fn draw(pm: Pm, app: &App, v: View) {
         fill(pm, &p, (30, 30, 36), 235);
     }
     for (r, item) in &l.buttons {
-        if is_active(app, *item) {
-            if let Some(p) = rrect(*r, 7.0 * k) {
-                fill(pm, &p, (255, 255, 255), 60);
-                outline(pm, &p, 1.5 * k, (255, 255, 255), 200);
-            }
+        if is_active(app, *item)
+            && let Some(p) = rrect(*r, 7.0 * k)
+        {
+            fill(pm, &p, (255, 255, 255), 60);
+            outline(pm, &p, 1.5 * k, (255, 255, 255), 200);
         }
         draw_icon(
             pm,
@@ -812,16 +812,16 @@ pub fn draw(pm: Pm, app: &App, v: View) {
         Popup::Color => Item::Picker,
         Popup::Size => Item::Size,
     });
-    if let Some(item) = app.hover.filter(|i| Some(*i) != popup_item) {
-        if let Some(r) = l.rect_of(item) {
-            let (cx, cy) = (r.left() + r.width() / 2.0, r.top() + r.height() / 2.0);
-            let place = match v.dock {
-                Dock::Top => Place::Below(cx, l.bar.bottom() + 6.0 * k),
-                Dock::Left => Place::Right(l.bar.right() + 6.0 * k, cy),
-                Dock::Right => Place::Left(l.bar.left() - 6.0 * k, cy),
-            };
-            pill(pm, app, &tooltip_text(app, item), place, k);
-        }
+    if let Some(item) = app.hover.filter(|i| Some(*i) != popup_item)
+        && let Some(r) = l.rect_of(item)
+    {
+        let (cx, cy) = (r.left() + r.width() / 2.0, r.top() + r.height() / 2.0);
+        let place = match v.dock {
+            Dock::Top => Place::Below(cx, l.bar.bottom() + 6.0 * k),
+            Dock::Left => Place::Right(l.bar.right() + 6.0 * k, cy),
+            Dock::Right => Place::Left(l.bar.left() - 6.0 * k, cy),
+        };
+        pill(pm, app, &tooltip_text(app, item), place, k);
     }
 }
 
