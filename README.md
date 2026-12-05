@@ -77,7 +77,7 @@ cargo build --release
 # target/release/litepen.exe
 ```
 
-The landing page lives in [`web/`](web) (Astro): `cd web && npm install && npm run dev`.
+The landing page lives in [`web/`](web) (Astro): `cd web && npm ci && npm run dev`. See the [contribution guide](docs/CONTRIBUTING.md) for full setup, and the [changelog](CHANGELOG.md) for what changed in each version.
 
 ## Contributing and community
 
