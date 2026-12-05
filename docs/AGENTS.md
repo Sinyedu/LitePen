@@ -14,6 +14,8 @@ Product constraints, which every change must keep:
 - The website collects nothing either: no analytics, tracking scripts, cookies, or third-party embeds in `web/`.
 - Dependencies are judged case by case: add a crate only when it clearly beats writing the code ourselves. Prefer `windows-sys` features over new crates for Win32 APIs. A pull request that adds a runtime dependency states the release `.exe` size before and after (currently about 1.8 MB).
 - A simple interface: prefer one good default over a setting.
+- English only, in the app and on the website. Keep UI strings inline; don't add a translation system until there is real demand.
+- Releases are not code-signed, so SmartScreen warns on first run. The README explains this, and every release lists a SHA-256 checksum. Keep both until signing is added.
 
 ## Layout
 
