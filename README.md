@@ -32,15 +32,15 @@ thing, instantly, and disappears when you are done. No account, no telemetry, no
 
 ## Shortcuts
 
-| Keys | Action |
-| --- | --- |
+| Keys             | Action                                  |
+| ---------------- | --------------------------------------- |
 | `Ctrl` `Alt` `D` | Toggle drawing / click-through (global) |
-| `P` `H` `E` | Pen, highlighter, eraser |
-| `1`–`5` | Preset colours |
-| `[` `]` | Smaller / larger stroke |
-| `,` `.` | Fewer / more polygon sides |
-| `S` `Z` `C` | Snapshot, undo, clear |
-| `Esc` | Quit |
+| `P` `H` `E`      | Pen, highlighter, eraser                |
+| `1`–`5`          | Preset colours                          |
+| `[` `]`          | Smaller / larger stroke                 |
+| `,` `.`          | Fewer / more polygon sides              |
+| `S` `Z` `C`      | Snapshot, undo, clear                   |
+| `Esc`            | Quit                                    |
 
 ## Performance
 
@@ -49,11 +49,11 @@ The overlay is drawn on the CPU and the event loop sleeps until there is input.
 
 Measured on one Windows 11 machine with the release build:
 
-| | |
-| --- | --- |
-| Launch to overlay | ~70–150 ms |
-| Memory | ~25 MB working set (~10 MB private) |
-| Idle CPU | effectively zero (redraws on input, not on a timer) |
+|                   |                                                     |
+| ----------------- | --------------------------------------------------- |
+| Launch to overlay | ~70–150 ms                                          |
+| Memory            | ~25 MB working set (~10 MB private)                 |
+| Idle CPU          | effectively zero (redraws on input, not on a timer) |
 
 ## Install
 
@@ -79,6 +79,14 @@ cargo build --release
 
 The landing page lives in [`web/`](web) (Astro): `cd web && npm install && npm run dev`.
 
-## Licence
+## Contributing and community
+
+Contributions are welcome. Read the [contribution guide](CONTRIBUTING.md) for setup, testing, and pull requests.
+
+- [Get help or report a bug](SUPPORT.md)
+- [Code of conduct](CODE_OF_CONDUCT.md)
+- [Report a security vulnerability](SECURITY.md)
+
+## License
 
 [MIT](LICENSE) © 2026 Simon Nyblom
