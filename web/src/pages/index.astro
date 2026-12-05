@@ -40,6 +40,7 @@ const shortcuts = [
         Litepen is a tiny native app that starts instantly and sips resources.
       </p>
       <a class="btn" href={downloadUrl}>Download for Windows</a>
+      <a class="btn ghost" href={repo}>View source on GitHub</a>
       <p class="meta">Windows 10 / 11 · 64-bit · portable · free &amp; open source (MIT)</p>
     </section>
 
@@ -98,6 +99,19 @@ const shortcuts = [
           {shortcuts.map(([keys, what]) => (<tr><td><kbd>{keys}</kbd></td><td>{what}</td></tr>))}
         </tbody>
       </table>
+    </section>
+
+    <section id="source">
+      <h2>Open source</h2>
+      <p>
+        Litepen is written in Rust and released under the MIT licence. Read the code, build it yourself,
+        report a bug or send a fix. The whole project, including this website, is in one repository.
+      </p>
+      <p>
+        <a class="btn" href={repo}>Source code on GitHub</a>
+        <a class="btn ghost" href={`${repo}/issues`}>Report an issue</a>
+      </p>
+      <p class="fine">Build it yourself with <code>cargo build --release</code>. Instructions are in the <a href={`${repo}#build-from-source`}>README</a>.</p>
     </section>
 
     <section id="smartscreen">
