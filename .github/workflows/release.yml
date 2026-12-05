@@ -12,12 +12,17 @@ permissions:
 jobs:
   release:
     runs-on: windows-latest
+    env:
+      # Same toolchain as rust-toolchain.toml. Newer rustup rejects a target in that file's
+      # channel name, so CI selects it here, which takes precedence over the file.
+      RUSTUP_TOOLCHAIN: stable-x86_64-pc-windows-gnu
     steps:
       - uses: actions/checkout@v4
 
-      # Installs the toolchain pinned in rust-toolchain.toml.
       - name: Install Rust
-        run: rustup show
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
+          rustc --version
 
       - name: Check the tag matches Cargo.toml
         shell: pwsh
