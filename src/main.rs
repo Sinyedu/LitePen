@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 //! Litepen: lightweight screen annotation overlay.
-//! Keys: P pen, H highlighter, E eraser, 1-5 colour, [ / ] size, , / . polygon sides,
+//! Keys: P pen, H highlighter, E eraser, 1-5 color, [ / ] size, , / . polygon sides,
 //! S snapshot, Z undo, C clear, Esc quit.
 //! Global hotkey Ctrl+Alt+D toggles drawing / click-through.
 

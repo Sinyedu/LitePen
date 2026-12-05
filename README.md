@@ -23,7 +23,7 @@ thing, instantly, and disappears when you are done. No account, no telemetry, no
 
 ## Features
 
-- **Pen and highlighter** with a colour picker and size slider
+- **Pen and highlighter** with a color picker and size slider
 - **Shapes**: line, arrow, rectangle, ellipse and polygon (adjustable sides)
 - **Stroke eraser**, undo and clear
 - **Snapshot** the screen with your annotations on it
@@ -36,7 +36,7 @@ thing, instantly, and disappears when you are done. No account, no telemetry, no
 | ---------------- | --------------------------------------- |
 | `Ctrl` `Alt` `D` | Toggle drawing / click-through (global) |
 | `P` `H` `E`      | Pen, highlighter, eraser                |
-| `1`–`5`          | Preset colours                          |
+| `1`–`5`          | Preset colors                          |
 | `[` `]`          | Smaller / larger stroke                 |
 | `,` `.`          | Fewer / more polygon sides              |
 | `S` `Z` `C`      | Snapshot, undo, clear                   |
@@ -52,7 +52,7 @@ Measured on one Windows 11 machine with the release build:
 |                   |                                                     |
 | ----------------- | --------------------------------------------------- |
 | Launch to overlay | ~70–150 ms                                          |
-| Memory            | ~25 MB working set (~10 MB private)                 |
+| Memory            | ~40 MB working set (~18 MB private)                 |
 | Idle CPU          | effectively zero (redraws on input, not on a timer) |
 
 ## Install

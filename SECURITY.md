@@ -8,7 +8,7 @@ Security fixes target the latest published release. Older releases do not have a
 
 Please do not publish vulnerabilities, exploit instructions, or sensitive screenshots in public issues or pull requests before coordination with the maintainer.
 
-Use the repository's [Security tab](https://github.com/Sinyedu/LitePen/security) and choose **Report a vulnerability** if private reporting is enabled. If that option is unavailable, use a private contact method listed on [the maintainer's GitHub profile](https://github.com/Sinyedu). If neither route is available, ask the maintainer to establish a private reporting channel without disclosing vulnerability details publicly.
+To report privately, open an issue titled **Security contact request** with no vulnerability details. The maintainer will reply with a private way to send them.
 
 Include:
 

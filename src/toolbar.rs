@@ -1,5 +1,5 @@
 //! In-overlay toolbar: layout (dockable top/left/right), hit testing, drawing, tooltips and the
-//! colour / size popups. Icons are plain shapes; only tooltips use text.
+//! color / size popups. Icons are plain shapes; only tooltips use text.
 
 use std::f32::consts::TAU;
 
@@ -184,9 +184,9 @@ fn layout(v: View) -> Layout {
 
 struct PopupGeom {
     panel: Rect,
-    /// Colour: the saturation/value square. Size: the slider track.
+    /// Color: the saturation/value square. Size: the slider track.
     a: Rect,
-    /// Colour: the hue strip. Size: the preview area.
+    /// Color: the hue strip. Size: the preview area.
     b: Rect,
 }
 
@@ -262,7 +262,7 @@ pub fn popup_hit(v: View, popup: Popup, x: f32, y: f32) -> Option<Drag> {
     }
 }
 
-/// New colour from a pointer position while dragging in the colour popup (clamped to the control).
+/// New color from a pointer position while dragging in the color popup (clamped to the control).
 pub fn drag_color(drag: Drag, v: View, x: f32, y: f32, mut hsv: Hsv) -> Hsv {
     let g = popup_geom(&layout(v), v, Popup::Color);
     match drag {
@@ -886,7 +886,7 @@ pub fn tooltip_text(app: &App, item: Item) -> String {
         ),
         Item::Fill => format!("Fill shapes: {}", if app.fill { "on" } else { "off" }),
         Item::Color(i) => format!("{} ({})", COLOR_NAMES[i], i + 1),
-        Item::Picker => "Custom colour".into(),
+        Item::Picker => "Custom color".into(),
         Item::Size => format!(
             "Size: {} px. Each tool remembers its own size ([ and ] also change it)",
             app.width()

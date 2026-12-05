@@ -13,6 +13,6 @@ Harassment, threats, discrimination, sexual harassment, personal attacks, delibe
 
 ## Reporting and enforcement
 
-Report conduct concerns privately to the maintainer, [Sinyedu](https://github.com/Sinyedu), through an available private contact method listed on their profile. If none is listed, request a private reporting channel without posting the incident details publicly. Do not include sensitive information in a public issue.
+To report a conduct concern, open an issue titled **Conduct contact request** with no details of the incident. The maintainer, [Sinyedu](https://github.com/Sinyedu), will reply with a private way to share them. Do not include sensitive information in a public issue.
 
 The maintainer reviews reports, considers their context, and may remove content, request changes in behavior, restrict participation, or ban participants according to the severity and recurrence of the conduct. Reports will be handled with discretion; information may need to be shared when necessary to investigate or respond.
