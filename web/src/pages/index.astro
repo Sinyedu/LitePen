@@ -1,241 +1,430 @@
 ---
-import { Image } from 'astro:assets';
 import Layout from '../layouts/Layout.astro';
-import logo from '../../../assets/logo/Litepen.png';
 
 const repo = 'https://github.com/Sinyedu/LitePen';
 // Stable URL: always serves the litepen.exe asset of the newest GitHub release.
 const downloadUrl = `${repo}/releases/latest/download/litepen.exe`;
 const ext = { target: '_blank', rel: 'noopener noreferrer' };
 
-const steps = [
-  ['Press the hotkey', 'Ctrl + Alt + D puts a transparent drawing layer over everything, from any app.'],
-  ['Draw', 'Pick pen, highlighter or a shape from the toolbar, or use a single key.'],
-  ['Press it again', 'Click-through returns: your drawings stay visible and your apps work underneath.'],
+// One row per tool: what it is, the key that selects it, what it does. Keys mirror src/main.rs.
+const tools: [string, string[], string][] = [
+  ['Draw or click through', ['Ctrl', 'Alt', 'D'], 'Works from any app. Your marks stay on screen while you click through.'],
+  ['Pen', ['P'], 'Freehand ink. Pick any colour from the toolbar.'],
+  ['Highlighter', ['H'], 'Wide, see-through strokes for marking up text.'],
+  ['Eraser', ['E'], 'Removes a whole stroke at a time.'],
+  ['Shapes', [], 'Line, arrow, rectangle, ellipse and polygon, from the toolbar.'],
+  ['Polygon sides', [',', '.'], 'Fewer or more sides.'],
+  ['Colour', ['1', '2', '3', '4', '5'], 'Five preset colours, or the colour picker.'],
+  ['Stroke size', ['[', ']'], 'Thinner or thicker.'],
+  ['Snapshot', ['S'], 'Saves the screen, marks included, as a PNG in Pictures\\Litepen.'],
+  ['Undo', ['Z'], 'Takes back the last mark.'],
+  ['Clear', ['C'], 'Removes every mark.'],
+  ['Quit', ['Esc'], 'Closes Litepen. You can also quit from the tray.'],
 ];
 
-const features = [
-  ['Pen & highlighter', 'Smooth freehand strokes with a colour picker and a size slider.'],
-  ['Shapes', 'Line, arrow, rectangle, ellipse and polygon with adjustable sides.'],
-  ['Stroke eraser', 'Remove a whole stroke with one click, or undo / clear everything.'],
-  ['Snapshot', 'Capture the screen with your annotations on it.'],
-  ['Click-through', 'Keep your drawings visible while you keep using the apps underneath.'],
-  ['Dockable toolbar', 'Pin it to the top, left or right. It lives in the tray when idle.'],
-];
-
-const stats = [
-  ['1.7 MB', 'single .exe, no installer'],
-  ['~0.1 s', 'from launch to ready'],
-  ['~25 MB', 'RAM while running'],
-  ['~0 %', 'CPU while idle'],
-];
-
-const shortcuts = [
-  ['Ctrl + Alt + D', 'Toggle drawing / click-through (works from any app)'],
-  ['P  H  E', 'Pen, highlighter, eraser'],
-  ['1 – 5', 'Preset colours'],
-  ['[  ]', 'Smaller / larger stroke'],
-  [',  .', 'Fewer / more polygon sides'],
-  ['S  Z  C', 'Snapshot, undo, clear'],
-  ['Esc', 'Quit'],
-];
-
-const faq = [
-  ['Is it really free?', 'Yes. Litepen is open source under the MIT licence. There are no accounts, ads or paid tiers.'],
-  ['Does it collect any data?', 'No. The app never connects to the internet and has no telemetry. Snapshots are saved only on your computer, in Pictures\\Litepen. See the privacy policy for details.'],
-  ['Why does Windows warn me when I run it?', 'Litepen is new and not yet code-signed, so SmartScreen shows a warning for it. That is not a virus detection. See the SmartScreen section below for how to run it and how to verify the file.'],
-  ['Does it need installing?', 'No. It is one portable .exe. Run it and it sits in the system tray. Delete the file to remove it.'],
-  ['How do I quit?', 'Press Esc while drawing, or use Quit in the tray menu or the toolbar.'],
+const faq: [string, string][] = [
+  ['Is it free?', 'Yes. Litepen is open source under the MIT licence. There are no accounts, ads or paid versions.'],
+  ['Does it collect data?', 'No. The app never connects to the internet. Snapshots are saved only on your computer.'],
+  ['Do I need to install it?', 'No. Run litepen.exe and it appears in the system tray. To remove it, quit and delete the file.'],
+  ['Does it start with Windows?', 'Not yet. Start it when you need it. It is ready in about a tenth of a second.'],
 ];
 ---
-<Layout title="Litepen – lightweight screen annotation for Windows" description="Litepen draws on top of your screen. Pen, highlighter, shapes and snapshots behind one hotkey. A tiny, free, open-source Windows app.">
+<Layout title="Litepen: draw on your screen" description="Litepen is a small, free Windows app for drawing on top of your screen. Press Ctrl+Alt+D, mark things up, press it again and keep working.">
   <main id="main">
-    <section class="hero">
-      <Image class="hero-logo" src={logo} width={200} alt="Litepen logo: a highlighter pen drawing a stroke" loading="eager" />
-      <p class="eyebrow">Screen annotation for Windows</p>
-      <h1>Draw on your screen.<br /><span>Then get out of the way.</span></h1>
-      <p class="lead">
-        Press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd>, sketch over anything, press it again and keep working.
-        Litepen is a tiny native app that starts instantly and sips resources.
-      </p>
-      <div class="cta">
-        <a class="btn" href={downloadUrl}>Download for Windows</a>
-        <a class="btn ghost" href={repo} {...ext}>View source on GitHub<span class="sr"> (opens in a new tab)</span></a>
+    <section class="hero wrap">
+      <div class="hero-copy">
+        <h1>Draw on your screen, then get back to work.</h1>
+        <p class="lead">
+          Litepen puts a clear layer over your desktop. Press
+          <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd> to draw on it. Press it again and your
+          clicks go through to your apps, with your marks still on screen.
+        </p>
+        <div class="actions">
+          <a class="button" href={downloadUrl}>Download for Windows <span class="size">1.7 MB</span></a>
+          <a class="button secondary" href={repo} {...ext}>View the source<span class="sr"> (opens in a new tab)</span></a>
+        </div>
+        <p class="fine">For Windows 10 and 11, 64-bit. Free and open source.</p>
       </div>
-      <p class="meta">Windows 10 / 11 · 64-bit · portable · free &amp; open source (MIT)</p>
+
+      <figure class="demo">
+        <div class="window" id="demo" tabindex="0" aria-label="Drawing demo. Draw with a mouse, pen or finger. Keys P, H, E, Z and C switch tools.">
+          <div class="titlebar" aria-hidden="true"><span></span><span></span><span></span><b>Sprint review</b></div>
+          <div class="doc" aria-hidden="true">
+            <div class="doc-title">Signups per week</div>
+            <div class="bars">
+              <i style="--h:46%"></i><i style="--h:58%"></i><i style="--h:52%"></i><i style="--h:71%"></i><i style="--h:24%"></i><i style="--h:80%"></i>
+            </div>
+            <div class="lines"><i style="--w:92%"></i><i style="--w:78%"></i><i style="--w:85%"></i><i style="--w:40%"></i></div>
+          </div>
+          <canvas aria-hidden="true"></canvas>
+          <div class="toolbar" role="toolbar" aria-label="Demo tools">
+            <button type="button" data-tool="pen" aria-pressed="true">Pen <kbd>P</kbd></button>
+            <button type="button" data-tool="highlighter" aria-pressed="false">Highlighter <kbd>H</kbd></button>
+            <button type="button" data-tool="eraser" aria-pressed="false">Eraser <kbd>E</kbd></button>
+            <span class="swatches">
+              <button type="button" class="swatch" data-color="#00b7f0" aria-label="Cyan" aria-pressed="true"></button>
+              <button type="button" class="swatch" data-color="#a63cf0" aria-label="Violet" aria-pressed="false"></button>
+              <button type="button" class="swatch" data-color="#ff4d5e" aria-label="Red" aria-pressed="false"></button>
+            </span>
+            <button type="button" data-action="undo">Undo <kbd>Z</kbd></button>
+            <button type="button" data-action="clear">Clear <kbd>C</kbd></button>
+          </div>
+        </div>
+        <figcaption>
+          <svg class="scribble" viewBox="0 0 60 40" aria-hidden="true"><path d="M4 34 C 18 30, 34 22, 50 6 M50 6 L 38 8 M50 6 L 49 18" /></svg>
+          Try it here. This window works like Litepen, with the same keys.
+        </figcaption>
+      </figure>
     </section>
 
-    <section class="stats" aria-label="Key numbers">
-      {stats.map(([value, label]) => (
-        <div><strong>{value}</strong><span>{label}</span></div>
-      ))}
-    </section>
-
-    <section id="how">
+    <section id="how" class="wrap band">
       <h2>How it works</h2>
       <ol class="steps">
-        {steps.map(([title, text], i) => (
-          <li><span class="num" aria-hidden="true">{i + 1}</span><div><h3>{title}</h3><p>{text}</p></div></li>
-        ))}
+        <li>
+          <h3>Press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd></h3>
+          <p>A clear layer covers your screen and the toolbar appears. Nothing underneath moves.</p>
+        </li>
+        <li>
+          <h3>Draw</h3>
+          <p>Circle the bug, point at the button, highlight the line. Switch tools with one key.</p>
+        </li>
+        <li>
+          <h3>Press it again</h3>
+          <p>Clicks go back to your apps. Your marks stay until you clear them or quit.</p>
+        </li>
       </ol>
     </section>
 
-    <section id="why">
-      <h2>Why Litepen exists</h2>
-      <p>
-        Pointing at things on a screen is a constant need: in a call, a tutorial, a code review, a lesson.
-        The tools that do it tend to be big. They are installers, accounts, background services and
-        feature suites built around a job that takes a second.
-      </p>
-      <p>
-        Litepen does one thing: put ink on top of whatever is on screen, instantly, and disappear
-        when you are done. No account, no telemetry, no settings maze. It is written in Rust so it can
-        be small and fast without trying hard.
-      </p>
-    </section>
-
-    <section id="features">
-      <h2>What it can do</h2>
-      <div class="grid">
-        {features.map(([title, text]) => (
-          <article><h3>{title}</h3><p>{text}</p></article>
-        ))}
+    <section id="why" class="wrap band split">
+      <h2>Why it exists</h2>
+      <div>
+        <p>
+          You need to point at something on screen all the time: in a call, a lesson, a code review,
+          a screen recording. The tools for it are often bigger than the job. They come with installers,
+          accounts, background services and settings you never open.
+        </p>
+        <p>
+          Litepen does the one job. It puts ink on top of whatever is on screen, and gets out of the way
+          when you are done. It is written in Rust as a single file, so it starts at once and uses very little.
+        </p>
       </div>
     </section>
 
-    <section id="performance">
-      <h2>Startup time &amp; resource use</h2>
-      <p>
-        Litepen is a single native executable with no runtime, no web view and no background updater.
-        It draws the overlay in software on the CPU, so it does not wake the GPU or hold a graphics
-        context open.
-      </p>
-      <ul>
-        <li><b>Startup:</b> the overlay window appeared 70–150 ms after launch in our tests.</li>
-        <li><b>Memory:</b> about 25 MB working set (about 10 MB private) with the overlay running.</li>
-        <li><b>Idle CPU:</b> effectively zero. It redraws when you draw, not on a timer.</li>
-        <li><b>Footprint:</b> 1.7 MB on disk, one file, no installer. It stores nothing except the snapshots you ask for, saved to <code>Pictures\Litepen</code>.</li>
-      </ul>
-      <p class="fine">
-        Measured on one Windows 11 machine with the release build. Your numbers will vary with
-        display size and hardware.
-      </p>
-    </section>
-
-    <section id="shortcuts">
-      <h2>Shortcuts</h2>
-      <table>
-        <caption class="sr">Keyboard shortcuts</caption>
+    <section id="tools" class="wrap band">
+      <h2>Tools and keys</h2>
+      <p>Every tool is on the toolbar. Most also have a single key, so you rarely need to aim.</p>
+      <table class="tools">
+        <thead><tr><th scope="col">Tool</th><th scope="col">Key</th><th scope="col">What it does</th></tr></thead>
         <tbody>
-          {shortcuts.map(([keys, what]) => (<tr><th scope="row"><kbd>{keys}</kbd></th><td>{what}</td></tr>))}
+          {tools.map(([name, keys, text]) => (
+            <tr>
+              <th scope="row">{name}</th>
+              <td class="keys">{keys.length ? keys.map((k) => <kbd>{k}</kbd>) : <span class="none">Toolbar</span>}</td>
+              <td>{text}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
+      <p class="fine">The toolbar docks to the top, left or right edge of the screen.</p>
     </section>
 
-    <section id="source">
-      <h2>Open source</h2>
-      <p>
-        Litepen is written in Rust and released under the MIT licence. Read the code, build it yourself,
-        report a bug or send a fix. The whole project, including this website, is in one repository.
-      </p>
-      <div class="cta left">
-        <a class="btn" href={repo} {...ext}>Source code on GitHub<span class="sr"> (opens in a new tab)</span></a>
-        <a class="btn ghost" href={`${repo}/issues`} {...ext}>Report an issue<span class="sr"> (opens in a new tab)</span></a>
+    <section id="performance" class="wrap band split">
+      <h2>Small and quick</h2>
+      <div>
+        <p>
+          Litepen is one native program with no runtime, browser engine or updater. It draws on the CPU
+          and sleeps until you do something.
+        </p>
+        <dl class="specs">
+          <div><dt>Download</dt><dd>1.7 MB, one .exe</dd></div>
+          <div><dt>Ready after launch</dt><dd>70–150 ms</dd></div>
+          <div><dt>Memory in use</dt><dd>About 25 MB</dd></div>
+          <div><dt>CPU when idle</dt><dd>Close to zero. It redraws only when you draw.</dd></div>
+          <div><dt>Network use</dt><dd>None</dd></div>
+        </dl>
+        <p class="fine">Measured on one Windows 11 PC with the release build. Your numbers will vary with your screen and hardware.</p>
       </div>
-      <p class="fine">Build it yourself with <code>cargo build --release</code>. Instructions are in the <a href={`${repo}#build-from-source`} {...ext}>README</a>.</p>
     </section>
 
-    <section id="smartscreen">
-      <h2>“Windows protected your PC”</h2>
-      <p>
-        You may see this SmartScreen screen when you first run Litepen. It is not a virus
-        detection. Windows shows it for any program that is not signed with a trusted certificate and
-        has not been downloaded by many people yet. Litepen is new and, for now, unsigned.
-      </p>
-      <div class="two">
+    <section id="download" class="wrap band">
+      <h2>Download</h2>
+      <div class="download">
         <div>
-          <h3>To run it today</h3>
+          <a class="button" href={downloadUrl}>Download litepen.exe <span class="size">1.7 MB</span></a>
+          <p class="after">
+            There is no installer. Run the file and Litepen appears in the system tray.
+            Every version is on the <a href={`${repo}/releases`} {...ext}>releases page<span class="sr"> (opens in a new tab)</span></a>.
+          </p>
+
+          <h3>If Windows says “Windows protected your PC”</h3>
           <ol>
-            <li>Click <b>More info</b> on the blue window.</li>
-            <li>Click <b>Run anyway</b>.</li>
+            <li>Select <b>More info</b>.</li>
+            <li>Select <b>Run anyway</b>.</li>
           </ol>
-          <p>If your browser blocks the download, choose <b>Keep</b> in the downloads list.</p>
-          <p>Each <a href={`${repo}/releases/latest`} {...ext}>release</a> lists a SHA-256 checksum so you can verify the file first.</p>
-          <p class="fine">PowerShell: <code>Get-FileHash litepen.exe</code>. Or build it yourself from the <a href={repo} {...ext}>source</a>.</p>
+          <p>
+            Windows shows this for new programs that are not code-signed yet. It is not a virus warning.
+            To check that your file is the original, compare it with the SHA-256 checksum on the
+            <a href={`${repo}/releases/latest`} {...ext}>release page<span class="sr"> (opens in a new tab)</span></a>.
+            In PowerShell, run <code>Get-FileHash litepen.exe</code>.
+          </p>
+          <p>If your browser blocks the download, choose <b>Keep</b> in its download list.</p>
         </div>
-        <div>
-          <h3>How the warning goes away</h3>
+
+        <aside class="source">
+          <h3>Source code</h3>
+          <p>
+            Litepen is open source under the MIT licence. Read the code, build it yourself, or report a problem.
+          </p>
+          <p><code>cargo build --release</code></p>
           <ul>
-            <li><b>Code signing</b> removes the “unknown publisher” label. Open-source projects can apply to <a href="https://signpath.org/" {...ext}>SignPath Foundation</a> for free signing; otherwise Azure Trusted Signing or a certificate from a certificate authority costs money.</li>
-            <li><b>Reputation</b> builds as people download a signed file. An EV certificate skips the wait.</li>
-            <li><b>winget / Microsoft Store</b> installs avoid the prompt entirely.</li>
+            <li><a href={repo} {...ext}>Browse the code on GitHub<span class="sr"> (opens in a new tab)</span></a></li>
+            <li><a href={`${repo}/issues`} {...ext}>Report a problem<span class="sr"> (opens in a new tab)</span></a></li>
           </ul>
-        </div>
+        </aside>
       </div>
     </section>
 
-    <section id="faq">
+    <section id="faq" class="wrap band split">
       <h2>Questions</h2>
       <div class="faq">
         {faq.map(([q, a]) => (
           <details><summary>{q}</summary><p>{a}</p></details>
         ))}
-      </div>
-      <p class="fine">More: <a href="/privacy">privacy policy</a> · <a href="/terms">terms of use</a></p>
-    </section>
-
-    <section class="final">
-      <h2>Ready to draw?</h2>
-      <div class="cta">
-        <a class="btn" href={downloadUrl}>Download for Windows</a>
-        <a class="btn ghost" href={repo} {...ext}>View source on GitHub<span class="sr"> (opens in a new tab)</span></a>
+        <p class="fine">Read the <a href="/privacy">privacy policy</a> and <a href="/terms">terms of use</a>.</p>
       </div>
     </section>
   </main>
 </Layout>
 
+<script>
+  // The hero demo: strokes are kept as point lists and redrawn, like the app,
+  // so the eraser removes whole strokes and highlighter strokes don't darken where they overlap.
+  type Stroke = { tool: 'pen' | 'highlighter'; color: string; pts: [number, number][] };
+
+  const win = document.getElementById('demo')!;
+  const canvas = win.querySelector('canvas')!;
+  const ctx = canvas.getContext('2d')!;
+  const strokes: Stroke[] = [];
+  let tool: 'pen' | 'highlighter' | 'eraser' = 'pen';
+  let color = '#00b7f0';
+  let current: Stroke | null = null;
+
+  function seed() {
+    // A first mark, so the idea is clear before anyone draws: the dip in the chart, circled.
+    const bar = win.querySelector('.bars i:nth-child(5)')!.getBoundingClientRect();
+    const c = canvas.getBoundingClientRect();
+    const cx = bar.left - c.left + bar.width / 2, cy = bar.top - c.top + bar.height / 2;
+    const rx = bar.width * 0.95, ry = Math.max(bar.height * 1.4, 34);
+    const pts: [number, number][] = [];
+    for (let t = -0.3; t <= Math.PI * 2 + 0.25; t += 0.12) pts.push([cx + Math.cos(t) * rx * (1 + t * 0.02), cy + Math.sin(t) * ry]);
+    strokes.push({ tool: 'pen', color: '#ff4d5e', pts });
+  }
+
+  function fit() {
+    const r = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(r.width * dpr);
+    canvas.height = Math.round(r.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!strokes.length) seed();
+    draw();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const s of strokes) {
+      ctx.globalAlpha = s.tool === 'highlighter' ? 0.35 : 1;
+      ctx.lineWidth = s.tool === 'highlighter' ? 20 : 4;
+      ctx.strokeStyle = s.color;
+      ctx.beginPath();
+      s.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      if (s.pts.length === 1) ctx.lineTo(s.pts[0][0] + 0.1, s.pts[0][1]);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function point(e: PointerEvent): [number, number] {
+    const r = canvas.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  }
+
+  function eraseAt([x, y]: [number, number]) {
+    const before = strokes.length;
+    for (let i = strokes.length - 1; i >= 0; i--) {
+      if (strokes[i].pts.some(([px, py]) => Math.hypot(px - x, py - y) < 12)) strokes.splice(i, 1);
+    }
+    if (strokes.length !== before) draw();
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    const p = point(e);
+    if (tool === 'eraser') { current = null; eraseAt(p); return; }
+    current = { tool, color, pts: [p] };
+    strokes.push(current);
+    draw();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!canvas.hasPointerCapture(e.pointerId)) return;
+    const p = point(e);
+    if (tool === 'eraser') return eraseAt(p);
+    current?.pts.push(p);
+    draw();
+  });
+  canvas.addEventListener('pointerup', () => (current = null));
+
+  function setTool(t: typeof tool) {
+    tool = t;
+    win.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === t)));
+    win.dataset.tool = t;
+  }
+  function setColor(c: string) {
+    color = c;
+    win.querySelectorAll<HTMLButtonElement>('[data-color]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.color === c)));
+    if (tool === 'eraser') setTool('pen');
+  }
+  function act(a: string) {
+    if (a === 'undo') strokes.pop();
+    if (a === 'clear') strokes.length = 0;
+    draw();
+  }
+
+  win.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button');
+    if (!b) return;
+    if (b.dataset.tool) setTool(b.dataset.tool as typeof tool);
+    if (b.dataset.color) setColor(b.dataset.color);
+    if (b.dataset.action) act(b.dataset.action);
+  });
+
+  // Same keys as the app, active while the pointer is over the demo or it has focus.
+  let inside = false;
+  win.addEventListener('pointerenter', () => (inside = true));
+  win.addEventListener('pointerleave', () => (inside = false));
+  document.addEventListener('keydown', (e) => {
+    if (!(inside || win.contains(document.activeElement)) || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    const map: Record<string, () => void> = {
+      p: () => setTool('pen'), h: () => setTool('highlighter'), e: () => setTool('eraser'),
+      z: () => act('undo'), c: () => act('clear'),
+      '1': () => setColor('#00b7f0'), '2': () => setColor('#a63cf0'), '3': () => setColor('#ff4d5e'),
+    };
+    if (map[k]) { map[k](); e.preventDefault(); }
+  });
+
+  let lastWidth = 0;
+  new ResizeObserver(() => {
+    const w = canvas.getBoundingClientRect().width;
+    if (Math.abs(w - lastWidth) < 1) return;
+    // Rescale existing marks so a resize doesn't move them off the drawing.
+    if (lastWidth) for (const s of strokes) s.pts = s.pts.map(([x, y]) => [x * (w / lastWidth), y * (w / lastWidth)]);
+    lastWidth = w;
+    fit();
+  }).observe(canvas);
+</script>
+
 <style is:global>
-  .hero { text-align:center; padding-top:64px; }
-  .hero-logo { height:auto; max-width:200px; width:60%; margin:0 auto 8px; display:block; }
-  .eyebrow { color:var(--accent); font-weight:600; text-transform:uppercase; letter-spacing:.12em; font-size:.8rem; margin-bottom:10px; }
-  .lead { font-size:1.2rem; max-width:620px; margin:0 auto 28px; }
-  .cta { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; }
-  .cta.left { justify-content:flex-start; margin-bottom:14px; }
-  .meta { font-size:.85rem; margin-top:16px; }
+  .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px; align-items: center; padding-top: 72px; padding-bottom: 72px; }
+  .lead { font-size: 1.25rem; line-height: 1.55; color: var(--muted); margin: 24px 0 32px; }
+  .lead kbd { font-size: 0.78em; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
 
-  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:1px; background:var(--line);
-           border:1px solid var(--line); border-radius:12px; overflow:hidden; padding:0; max-width:892px; }
-  .stats div { background:var(--panel); padding:22px 16px; text-align:center; }
-  .stats strong { display:block; font-size:1.7rem; color:var(--accent); }
-  .stats span { color:var(--dim); font-size:.85rem; }
+  .demo { margin: 0; }
+  .window {
+    position: relative; aspect-ratio: 4 / 3.1; background: var(--surface); border: 1px solid #c9d0db; border-radius: 12px;
+    overflow: hidden; box-shadow: 0 1px 0 #fff inset, 0 24px 48px -24px rgba(17, 26, 43, 0.35);
+  }
+  .window:focus-visible { outline-offset: 4px; }
+  .titlebar { height: 36px; display: flex; align-items: center; gap: 7px; padding: 0 14px; border-bottom: 1px solid #e3e7ee; background: #f7f8fa; }
+  .titlebar span { width: 10px; height: 10px; border-radius: 50%; background: #d3d9e3; }
+  .titlebar b { font-weight: 500; font-size: 0.85rem; color: var(--muted); margin-left: 10px; }
+  .doc { position: absolute; inset: 36px 0 0; padding: 22px 26px; }
+  .doc-title { font-weight: 700; font-size: 1.05rem; margin-bottom: 14px; }
+  .bars { display: flex; align-items: flex-end; gap: 4%; height: 46%; padding-bottom: 6px; border-bottom: 2px solid #e3e7ee; }
+  .bars i { flex: 1; height: var(--h); background: #c7d2e4; border-radius: 3px 3px 0 0; }
+  .bars i:nth-child(5) { background: #9fb0cc; }
+  .lines { margin-top: 18px; display: grid; gap: 9px; }
+  .lines i { display: block; height: 9px; width: var(--w); background: #e6eaf0; border-radius: 3px; }
+  .window canvas { position: absolute; inset: 36px 0 0; width: 100%; height: calc(100% - 36px); touch-action: none; cursor: crosshair; }
+  .window[data-tool='eraser'] canvas { cursor: cell; }
 
-  .steps { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px; }
-  .steps li { display:flex; gap:14px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; margin:0; }
-  .steps p { margin:0; font-size:.95rem; }
-  .num { flex:none; width:34px; height:34px; border-radius:50%; background:var(--accent); color:#1a1200; font-weight:700; display:grid; place-items:center; }
+  /* The demo toolbar borrows the app's idea: a dark strip docked to an edge. */
+  .toolbar {
+    position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 2px;
+    background: var(--ink); padding: 5px; border-radius: 9px; max-width: calc(100% - 20px); overflow-x: auto;
+  }
+  .toolbar button {
+    font: 500 0.82rem/1 var(--font); color: #c9d2e3; background: none; border: 0; border-radius: 6px; padding: 7px 9px;
+    display: flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap;
+  }
+  .toolbar button:hover { color: #fff; background: #24324b; }
+  .toolbar button[aria-pressed='true'] { color: #fff; background: #33435f; }
+  .toolbar kbd { font-size: 0.7rem; background: transparent; color: inherit; border-color: #4a5a78; border-bottom-width: 2px; padding: 2px 4px 1px; }
+  .swatches { display: flex; gap: 4px; padding: 0 6px; margin: 0 4px; border-left: 1px solid #33435f; border-right: 1px solid #33435f; }
+  .toolbar .swatch { width: 22px; height: 22px; padding: 0; border-radius: 50%; }
+  .swatch[data-color='#00b7f0'] { background: #00b7f0; }
+  .swatch[data-color='#a63cf0'] { background: #a63cf0; }
+  .swatch[data-color='#ff4d5e'] { background: #ff4d5e; }
+  .toolbar .swatch[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px #fff; }
+  .demo figcaption { display: flex; align-items: flex-end; gap: 8px; margin-top: 14px; color: var(--muted); font-size: 0.95rem; }
+  .scribble { width: 44px; height: 30px; flex: none; fill: none; stroke: var(--violet); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; }
-  .grid article { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; transition:border-color .15s; }
-  .grid article:hover { border-color:#3a4150; }
-  .grid p { margin:0; font-size:.95rem; }
+  .band { padding-top: 72px; padding-bottom: 72px; border-top: 1px solid var(--rule); }
+  .split { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 56px; }
 
-  ul, ol { color:var(--dim); padding-left:22px; }
-  li { margin-bottom:6px; }
-  li b { color:var(--text); }
+  .steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; counter-reset: step; }
+  .steps li { counter-increment: step; margin: 0; padding-top: 18px; border-top: 3px solid var(--ink); }
+  .steps li::before { content: counter(step); display: block; font-weight: 700; font-size: 0.95rem; color: var(--muted); margin-bottom: 10px; }
+  .steps h3 { font-size: 1.3rem; }
+  .steps p { color: var(--muted); margin: 0; }
 
-  table { width:100%; border-collapse:collapse; }
-  th, td { padding:10px 6px; border-bottom:1px solid var(--line); color:var(--dim); text-align:left; font-weight:400; }
-  th { width:36%; white-space:nowrap; }
+  .tools { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; margin: 8px 0 14px; }
+  .tools th, .tools td { text-align: left; padding: 13px 18px; border-bottom: 1px solid #e6eaf0; vertical-align: middle; }
+  .tools thead th { font-size: 0.88rem; font-weight: 600; color: var(--muted); background: #f7f8fa; }
+  .tools tbody th { font-weight: 600; white-space: nowrap; }
+  .tools td { color: var(--muted); }
+  .tools tr:last-child > * { border-bottom: 0; }
+  .keys { white-space: nowrap; }
+  .keys kbd { margin-right: 4px; }
+  .none { font-size: 0.9rem; }
 
-  .two { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:28px; background:var(--panel);
-         border:1px solid var(--line); border-radius:12px; padding:22px; }
-  .two p:last-child { margin-bottom:0; }
+  .specs { margin: 8px 0 16px; border-top: 1px solid var(--rule); }
+  .specs div { display: grid; grid-template-columns: 200px 1fr; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .specs dt { color: var(--muted); }
+  .specs dd { margin: 0; font-weight: 600; }
 
-  .faq details { background:var(--panel); border:1px solid var(--line); border-radius:10px; margin-bottom:10px; padding:0 16px; }
-  .faq summary { cursor:pointer; padding:14px 0; font-weight:600; }
-  .faq p { margin:0 0 14px; }
+  .download { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 56px; align-items: start; }
+  .download .after { margin-top: 18px; color: var(--muted); }
+  .download h3 { margin-top: 36px; }
+  .source { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 24px; }
+  .source h3 { margin-top: 0; }
+  .source p { color: var(--muted); }
+  .source ul { margin: 0; }
 
-  .final { text-align:center; padding-bottom:80px; }
-  .final h2 { font-size:2rem; }
-  @media (prefers-reduced-motion: reduce) { .grid article { transition:none; } }
+  .faq details { border-bottom: 1px solid var(--rule); }
+  .faq details:first-child { border-top: 1px solid var(--rule); }
+  .faq summary { cursor: pointer; padding: 16px 0; font-weight: 600; font-size: 1.1rem; list-style-position: outside; }
+  .faq details p { color: var(--muted); margin: 0 0 18px; }
+  .faq .fine { margin-top: 20px; }
+
+  @media (max-width: 920px) {
+    .hero, .split, .download { grid-template-columns: 1fr; gap: 32px; }
+    .hero { padding-top: 48px; }
+    .steps { grid-template-columns: 1fr; gap: 28px; }
+  }
+  @media (max-width: 600px) {
+    .tools thead { display: none; }
+    .tools tr { display: grid; grid-template-columns: 1fr auto; padding: 12px 16px; border-bottom: 1px solid #e6eaf0; }
+    .tools th, .tools td { padding: 0; border: 0; }
+    .tools td:last-child { grid-column: 1 / -1; margin-top: 4px; }
+    .specs div { grid-template-columns: 1fr; gap: 2px; }
+    .window { aspect-ratio: 4 / 4.2; }
+    .toolbar { flex-wrap: wrap; justify-content: center; width: calc(100% - 20px); }
+    .toolbar button { padding: 7px 8px; }
+    .toolbar kbd { display: none; }
+    .band { padding-top: 56px; padding-bottom: 56px; }
+  }
 </style>
