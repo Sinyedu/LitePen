@@ -1,0 +1,65 @@
+---
+import Layout from '../layouts/Layout.astro';
+const repo = 'https://github.com/Sinyedu/LitePen';
+---
+<Layout title="Privacy policy – Litepen" description="Litepen collects no personal data. This page explains what the app and this website do and do not process.">
+  <main class="legal">
+    <h1>Privacy policy</h1>
+    <p class="fine">Last updated: 5 December 2026</p>
+
+    <h2>Summary</h2>
+    <p>
+      The Litepen app collects no data and never connects to the internet. This website sets no cookies,
+      runs no analytics and loads no third-party scripts, fonts or trackers. That is why there is no cookie banner.
+    </p>
+
+    <h2>Who is responsible</h2>
+    <p>
+      Simon Nyblom, an individual who develops Litepen as a free open-source project. Contact:
+      <a href={`${repo}/issues`}>open an issue on GitHub</a>.
+    </p>
+
+    <h2>The Litepen app</h2>
+    <ul>
+      <li>It makes no network connections, has no accounts, no telemetry and no crash reporting.</li>
+      <li>It draws over your screen. What you draw and what is on your screen is never sent anywhere.</li>
+      <li>When you press <b>Snapshot</b>, it saves a PNG of the screen to <code>Pictures\Litepen</code> on your own computer. That file stays on your computer until you delete it. Be aware it can contain whatever was visible on your screen.</li>
+      <li>It registers one global hotkey (Ctrl + Alt + D). It does not log or read any other keystrokes.</li>
+    </ul>
+
+    <h2>This website</h2>
+    <p>
+      The site is hosted by <a href="https://vercel.com/legal/privacy-policy">Vercel</a>. Like any web host, Vercel
+      processes technical request data (such as your IP address, browser type and the page requested) in server
+      logs to deliver the site and keep it secure. I do not receive, access or combine this data for any purpose of my own.
+      The legal basis is the legitimate interest in running a secure website (GDPR Art. 6(1)(f)).
+    </p>
+
+    <h2>Downloads</h2>
+    <p>
+      The download button links to <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a> Releases.
+      When you download, GitHub processes your request under its own privacy statement. I do not see who downloads the file.
+    </p>
+
+    <h2>Your rights</h2>
+    <p>
+      I hold no personal data about you, so there is nothing to access, correct or delete on my side. If you are in the
+      EU/EEA you have rights under the GDPR, including to complain to your local data-protection authority
+      (in Denmark, <a href="https://www.datatilsynet.dk/">Datatilsynet</a>). For data held by Vercel or GitHub,
+      contact them directly.
+    </p>
+
+    <h2>Changes</h2>
+    <p>
+      If this ever changes, for example if analytics or update checks are added, this page and the version date above will be updated first,
+      and a consent banner will be added where the law requires one.
+      The full history is public in the <a href={repo}>repository</a>.
+    </p>
+  </main>
+</Layout>
+
+<style is:global>
+  .legal { max-width: 720px; margin: 0 auto; padding: 56px 24px 72px; }
+  .legal h1 { font-size: 2.2rem; }
+  .legal h2 { margin-top: 36px; }
+</style>

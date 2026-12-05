@@ -58,7 +58,8 @@ Measured on one Windows 11 machine with the release build:
 ## Install
 
 Download `litepen.exe` from the [latest release](https://github.com/Sinyedu/LitePen/releases/latest) and run it.
-It is portable: nothing is installed and nothing is written elsewhere.
+It is portable: nothing is installed. The only files it writes are the snapshots you take, saved to `Pictures\Litepen`.
+See the [privacy policy](https://litepen.vercel.app/privacy): Litepen collects no data.
 
 ### "Windows protected your PC"
 
