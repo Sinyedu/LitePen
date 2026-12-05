@@ -17,7 +17,7 @@ jobs:
       # channel name, so CI selects it here, which takes precedence over the file.
       RUSTUP_TOOLCHAIN: stable-x86_64-pc-windows-gnu
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Rust
         run: |
