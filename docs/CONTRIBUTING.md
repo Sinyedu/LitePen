@@ -31,13 +31,15 @@ cargo build --release
 # target/release/litepen.exe
 ```
 
-The logo in assets/logo/Litepen.png is optional at build time. Builds without it use a fallback icon.
+The logo in assets/logo/Litepen.png is optional at build time. Builds without it use a fallback icon. When it is present, build.rs also embeds it as the .exe icon, which needs `windres` from MinGW-w64 binutils on your PATH (MSYS2: `pacman -S mingw-w64-ucrt-x86_64-binutils`), or its path in the WINDRES environment variable. Debug builds without windres only warn; release builds fail.
 
 ## Where code lives
 
 | Path | Responsibility |
 | --- | --- |
 | src/main.rs | Application state, input, window lifecycle, tray, and hotkey |
+| src/logo.rs | The logo emblem used for the tray, window, and .exe icons |
+| build.rs | Embeds the logo, including the .exe icon resource |
 | src/layered.rs | Windows layered window rendering and GDI resources |
 | src/capture.rs | Screen capture and snapshot saving |
 | src/shapes.rs | Stroke geometry, drawing, and eraser hit testing |

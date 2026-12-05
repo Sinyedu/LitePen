@@ -23,7 +23,7 @@ jobs:
       # Same toolchain as rust-toolchain.toml; see release.yml for why CI selects it here.
       RUSTUP_TOOLCHAIN: stable-x86_64-pc-windows-gnu
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Rust
         run: |
@@ -31,6 +31,10 @@ jobs:
           rustc --version
 
       - uses: Swatinem/rust-cache@v2
+
+      # build.rs embeds the .exe icon with windres; release builds fail without it.
+      - name: Check windres
+        run: windres --version
 
       - name: Format
         run: cargo fmt --check
@@ -49,9 +53,9 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
