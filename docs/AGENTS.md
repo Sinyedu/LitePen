@@ -9,8 +9,9 @@ Litepen is a small, native screen-annotation overlay for Windows, written in Rus
 Product constraints, which every change must keep:
 
 - Fast startup, low memory, and near-zero idle CPU. The event loop sleeps (`ControlFlow::Wait`) until there is input or a toast expires; never add a timer-driven redraw.
-- No accounts, network access, or telemetry. The only files written are snapshots in `Pictures\Litepen`. Changing that requires updating the README and the privacy page (`web/src/pages/privacy.astro`).
-- Few, small dependencies. Discuss a new crate in an issue first and justify its size.
+- No accounts or telemetry. No network access unless the user explicitly triggers it (such as clicking "Check for updates"); never at startup or in the background. Any request must be documented on the privacy page (`web/src/pages/privacy.astro`) and in the README: what is sent, to whom, and when.
+- The only files written are snapshots in `Pictures\Litepen`. Writing anything else (such as a settings file) requires updating the README and the privacy page.
+- Dependencies are judged case by case: add a crate only when it clearly beats writing the code ourselves. Prefer `windows-sys` features over new crates for Win32 APIs. A pull request that adds a runtime dependency states the release `.exe` size before and after (currently about 1.8 MB).
 - A simple interface: prefer one good default over a setting.
 
 ## Layout
@@ -29,6 +30,15 @@ Product constraints, which every change must keep:
 | `.github/workflows/` | `ci.yml` (checks on PRs and main), `release.yml` (tag `v*` publishes a release) |
 
 Two windows exist: the annotation window, and an owned toolbar window above it. Both render on the CPU with tiny-skia into a layered window. Fully transparent pixels pass mouse input through; while drawing, the annotation window is filled with a 1/255 alpha "input catcher" so it receives clicks.
+
+## Platforms
+
+Litepen targets Windows 10 and 11 (x64) today, but macOS and Linux ports should stay possible. Keep platform-specific code at the edges:
+
+- Win32 calls (`windows-sys`) belong in the platform modules: `layered.rs` (window presentation, click-through, work area) and `capture.rs` (screen capture, file locations). Add a new platform module for new OS integration, such as the clipboard or a single-instance lock, rather than spreading Win32 calls through other files.
+- `shapes.rs`, `toolbar.rs`, `text.rs` and `logo.rs` stay platform-neutral: tiny-skia, fontdue and plain Rust only.
+- In `main.rs`, keep `winit::platform::windows` and other OS-specific setup confined to window and tray creation.
+- Don't build a cross-platform abstraction layer (traits, `cfg` trees for other OSes) before a port actually starts; just keep the boundary clean.
 
 ## Commands
 
@@ -51,7 +61,9 @@ cd web; npm ci; npm run build   # website
 
 - Format with rustfmt (default settings) and keep Clippy clean. Use Rust 2024 idioms, such as let-chains (`if let … && …`) instead of nested `if`.
 - Put behavior in the module that owns it (see Layout). Keep `main.rs` as the coordinator; don't add drawing or geometry there.
-- Each module starts with a `//!` comment saying what it owns. Comments explain why, not what. Keep them current when behavior changes.
+- Keep files under about 600 lines. `main.rs` and `toolbar.rs` are over it: the next change that touches one of them should also move a cohesive part into its own module (for example, keyboard mapping out of `main.rs`, or popups out of `toolbar.rs`), in a separate commit from the behavior change.
+- Each module starts with a `//!` comment saying what it owns. Add `///` on items whose purpose or constraints aren't obvious from the name; documenting every public item is not required. Comments explain why, not what. Keep them current when behavior changes.
+- Fallible functions return `Result<T, String>` with a short, user-readable message, which callers show in a toast or message box. Don't add error crates or error enums unless a caller has to react differently to specific failures.
 - `unsafe` blocks get a `// SAFETY:` comment. Check every Win32 return value and release owned handles (DCs, bitmaps, GDI objects) on every path, including errors and `Drop`.
 - Startup and other user-facing failures should show a toast or message, not panic: release builds use `panic = "abort"` and have no console.
 - Keep rendering allocation-light, and request a redraw only when state visibly changes.
@@ -75,10 +87,31 @@ When behavior or shortcuts change, update all of these together:
 
 ## Releases
 
-The version lives only in `Cargo.toml`; the website reads it at build time. To release, bump the version in a pull request, merge it, then push a tag `vX.Y.Z` that matches. `release.yml` tests, builds, checksums, and publishes `litepen.exe`. Never commit build output (`target/`, `web/dist/`, `web/node_modules/`).
+The version lives only in `Cargo.toml`; the website reads it at build time. To release, bump the version (and `Cargo.lock`) in a pull request, merge it, then push a tag `vX.Y.Z` on the merge commit. `release.yml` checks that the tag matches `Cargo.toml`, tests, builds, checksums, and publishes `litepen.exe`; the website's download link always serves the newest release. Agents may prepare the version-bump pull request; the maintainer merges it and pushes the tag. Never commit build output (`target/`, `web/dist/`, `web/node_modules/`).
 
 ## Pull requests
 
-- Branch from `main`; `main` is protected and changes land through pull requests with passing CI.
+- Branch from `main`; `main` is protected and changes land through squash-merged pull requests with passing CI (the **Rust** and **Website** checks).
 - One coherent change per pull request. Fill in `.github/PULL_REQUEST_TEMPLATE.md` and link the issue (`Closes #N`).
+- Commit messages and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary` in the imperative, lowercase after the colon. Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `ci`, `build`, `chore`. Scopes are optional: `web` for the website, or a module name such as `capture`. Examples: `feat: copy snapshots to the clipboard`, `fix(web): read the version with a ?raw import`, `chore: release 0.1.4`. The pull request title becomes the squash commit on `main`, so it matters most.
 - Don't include private screen content, credentials, or personal paths in screenshots, logs, or fixtures.
+
+## What agents may do
+
+Without asking:
+
+- Create branches, commit, and push those branches.
+- Open pull requests and issues, and comment on them.
+
+Ask the maintainer first:
+
+- Merging any pull request, including Dependabot's.
+- Pushing tags or publishing releases.
+- Closing or relabeling issues, or changing repository settings, rulesets, secrets, or workflow permissions.
+
+Never:
+
+- Push directly to `main`, force-push a shared branch, or rewrite published tags.
+- Skip hooks or checks, or weaken CI (removing a check, allowing warnings) to make a change pass.
+- Add network access, telemetry, or new files on disk without the documentation above.
+- Stop or kill processes you didn't start; ask instead.
