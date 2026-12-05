@@ -18,20 +18,20 @@ use std::{
 };
 
 use global_hotkey::{
-    hotkey::{Code, HotKey, Modifiers},
     GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState,
+    hotkey::{Code, HotKey, Modifiers},
 };
 use layered::Layered;
 use shapes::{Kind, Stroke};
 use tiny_skia::{Color, PixmapMut};
-use toolbar::{Dock, Drag, Hsv, Item, Popup, Tool, View, MAX_WIDTH, MIN_WIDTH, TOOL_COUNT};
+use toolbar::{Dock, Drag, Hsv, Item, MAX_WIDTH, MIN_WIDTH, Popup, TOOL_COUNT, Tool, View};
 use tray_icon::{
-    menu::{Menu, MenuEvent, MenuItem},
     Icon, TrayIconBuilder,
+    menu::{Menu, MenuEvent, MenuItem},
 };
 use winit::{
     application::ApplicationHandler,
-    dpi::PhysicalPosition,
+    dpi::{PhysicalPosition, PhysicalSize},
     event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent},
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy},
     keyboard::{Key, NamedKey},
@@ -140,12 +140,23 @@ impl App {
     }
 
     fn scale(&self) -> f32 {
-        self.window.as_ref().map_or(1.0, |w| w.scale_factor() as f32)
+        self.window
+            .as_ref()
+            .map_or(1.0, |w| w.scale_factor() as f32)
     }
 
     fn view(&self) -> View {
-        let size = self.window.as_ref().map(|w| w.inner_size()).unwrap_or_default();
-        View { w: size.width as f32, h: size.height as f32, s: self.scale(), dock: self.dock }
+        let size = self
+            .window
+            .as_ref()
+            .map(|w| w.inner_size())
+            .unwrap_or_default();
+        View {
+            w: size.width as f32,
+            h: size.height as f32,
+            s: self.scale(),
+            dock: self.dock,
+        }
     }
 
     fn render(&self, pm: &mut PixmapMut) {
@@ -157,7 +168,11 @@ impl App {
             shapes::draw(pm, s);
         }
         if !self.hide_ui {
-            let v = View { w: pm.width() as f32, h: pm.height() as f32, ..self.view() };
+            let v = View {
+                w: pm.width() as f32,
+                h: pm.height() as f32,
+                ..self.view()
+            };
             toolbar::draw(pm, self, v);
             if let Some((msg, _)) = &self.toast {
                 toolbar::draw_toast(pm, self, msg, v.s);
@@ -166,13 +181,17 @@ impl App {
     }
 
     fn redraw(&mut self) {
-        let Some(window) = self.window.clone() else { return };
+        let Some(window) = self.window.clone() else {
+            return;
+        };
         let size = window.inner_size();
         if size.width == 0 || size.height == 0 {
             return;
         }
         // Taken out of `self` so `render` can borrow the rest of the app immutably.
-        let Some(mut layered) = self.layered.take() else { return };
+        let Some(mut layered) = self.layered.take() else {
+            return;
+        };
         if let Some(buf) = layered.buffer(size.width, size.height) {
             if let Some(mut pm) = PixmapMut::from_bytes(buf, size.width, size.height) {
                 self.render(&mut pm);
@@ -212,14 +231,20 @@ impl App {
     }
 
     fn change_sides(&mut self, delta: i8) {
-        self.sides = self.sides.saturating_add_signed(delta).clamp(*SIDES.start(), *SIDES.end());
+        self.sides = self
+            .sides
+            .saturating_add_signed(delta)
+            .clamp(*SIDES.start(), *SIDES.end());
         self.request_redraw();
     }
 
     fn activate(&mut self, el: &ActiveEventLoop, item: Item) {
         // Choosing anything that affects drawing means you want to draw again.
         if !self.drawing
-            && matches!(item, Item::Tool(_) | Item::Fill | Item::Color(_) | Item::Picker | Item::Size)
+            && matches!(
+                item,
+                Item::Tool(_) | Item::Fill | Item::Color(_) | Item::Picker | Item::Size
+            )
         {
             self.set_drawing(true);
         }
@@ -250,7 +275,9 @@ impl App {
 
     /// Hide the UI, grab the screen, save it, then show a toast with the result.
     fn snapshot(&mut self) {
-        let Some(window) = self.window.clone() else { return };
+        let Some(window) = self.window.clone() else {
+            return;
+        };
         self.hide_ui = true;
         self.redraw();
         std::thread::sleep(Duration::from_millis(150)); // let the compositor show the cleaned frame
@@ -267,7 +294,8 @@ impl App {
     fn erase_at(&mut self, x: f32, y: f32) {
         let radius = self.widths[Tool::Eraser as usize];
         let before = self.strokes.len();
-        self.strokes.retain(|s| !shapes::hit(s, x, y, radius + s.width / 2.0));
+        self.strokes
+            .retain(|s| !shapes::hit(s, x, y, radius + s.width / 2.0));
         if self.strokes.len() != before {
             self.request_redraw();
         }
@@ -385,12 +413,20 @@ impl ApplicationHandler<UserEvent> for App {
         if self.window.is_some() {
             return;
         }
-        let attrs = Window::default_attributes()
+        let mut attrs = Window::default_attributes()
             .with_title("Litepen")
             .with_window_icon(window_icon())
             .with_decorations(false)
-            .with_maximized(true)
             .with_window_level(WindowLevel::AlwaysOnTop);
+        // Exactly the work area, with no resize border: a maximized window keeps an invisible
+        // frame, which makes its client area differ from the window rectangle.
+        attrs = match layered::work_area() {
+            Some((x, y, w, h)) => attrs
+                .with_resizable(false)
+                .with_position(PhysicalPosition::new(x, y))
+                .with_inner_size(PhysicalSize::new(w, h)),
+            None => attrs.with_maximized(true),
+        };
         let window = Rc::new(el.create_window(attrs).unwrap());
         if let Ok(RawWindowHandle::Win32(h)) = window.window_handle().map(|h| h.as_raw()) {
             self.layered = Some(Layered::new(h.hwnd.get()));
@@ -415,7 +451,11 @@ impl ApplicationHandler<UserEvent> for App {
                     self.change_sides(if dy > 0.0 { 1 } else { -1 });
                 }
             }
-            WindowEvent::MouseInput { state, button: MouseButton::Left, .. } => match state {
+            WindowEvent::MouseInput {
+                state,
+                button: MouseButton::Left,
+                ..
+            } => match state {
                 ElementState::Pressed => self.on_press(el),
                 ElementState::Released => self.on_release(),
             },
@@ -424,7 +464,9 @@ impl ApplicationHandler<UserEvent> for App {
                     Key::Named(NamedKey::Escape) => el.exit(),
                     Key::Character(c) => {
                         let item = match c {
-                            "1" | "2" | "3" | "4" | "5" => Some(Item::Color(c.parse::<usize>().unwrap() - 1)),
+                            "1" | "2" | "3" | "4" | "5" => {
+                                Some(Item::Color(c.parse::<usize>().unwrap() - 1))
+                            }
                             "p" | "P" => Some(Item::Tool(Tool::Pen)),
                             "h" | "H" => Some(Item::Tool(Tool::Highlighter)),
                             "e" | "E" => Some(Item::Tool(Tool::Eraser)),
@@ -486,15 +528,26 @@ fn logo_rgba(size: u32) -> Option<Vec<u8>> {
     let side = (x1 - x0).max(y1 - y0) as f32;
     let k = size as f32 / side;
     // Centre the emblem inside the square icon.
-    let off = ((side - (x1 - x0) as f32) / 2.0, (side - (y1 - y0) as f32) / 2.0);
+    let off = (
+        (side - (x1 - x0) as f32) / 2.0,
+        (side - (y1 - y0) as f32) / 2.0,
+    );
     // Cut out just the emblem first, so nothing outside it (the wordmark) can land in the square.
-    let emblem = logo.clone_rect(tiny_skia::IntRect::from_xywh(x0 as i32, y0 as i32, x1 - x0 + 1, y1 - y0 + 1)?)?;
+    let emblem = logo.clone_rect(tiny_skia::IntRect::from_xywh(
+        x0 as i32,
+        y0 as i32,
+        x1 - x0 + 1,
+        y1 - y0 + 1,
+    )?)?;
     let mut out = Pixmap::new(size, size)?;
     out.draw_pixmap(
         0,
         0,
         emblem.as_ref(),
-        &PixmapPaint { quality: FilterQuality::Bicubic, ..Default::default() },
+        &PixmapPaint {
+            quality: FilterQuality::Bicubic,
+            ..Default::default()
+        },
         Transform::from_scale(k, k).post_translate(off.0 * k, off.1 * k),
         None,
     );
@@ -522,7 +575,12 @@ fn window_icon() -> Option<winit::window::Icon> {
 fn tray_icon() -> Icon {
     match logo_rgba(32) {
         Some(rgba) => Icon::from_rgba(rgba, 32, 32).unwrap(),
-        None => Icon::from_rgba((0..16 * 16).flat_map(|_| [230u8, 40, 40, 255]).collect(), 16, 16).unwrap(),
+        None => Icon::from_rgba(
+            (0..16 * 16).flat_map(|_| [230u8, 40, 40, 255]).collect(),
+            16,
+            16,
+        )
+        .unwrap(),
     }
 }
 
@@ -538,7 +596,10 @@ fn main() {
     }));
     let manager = GlobalHotKeyManager::new().unwrap();
     manager
-        .register(HotKey::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyD))
+        .register(HotKey::new(
+            Some(Modifiers::CONTROL | Modifiers::ALT),
+            Code::KeyD,
+        ))
         .expect("Ctrl+Alt+D is already taken by another app");
 
     let toggle_item = MenuItem::new("Toggle draw / click-through (Ctrl+Alt+D)", true, None);
@@ -586,11 +647,19 @@ mod tests {
             fill: false,
         };
         app.strokes = vec![
-            mk(Kind::Free, &[(300., 300.), (380., 380.), (460., 320.), (540., 400.)], COLORS[0]),
+            mk(
+                Kind::Free,
+                &[(300., 300.), (380., 380.), (460., 320.), (540., 400.)],
+                COLORS[0],
+            ),
             mk(Kind::Line, &[(300., 450.), (600., 520.)], COLORS[1]),
             mk(Kind::Arrow, &[(300., 600.), (600., 560.)], COLORS[2]),
             mk(Kind::Rect, &[(700., 300.), (900., 420.)], COLORS[3]),
-            mk(Kind::Ellipse, &[(700., 480.), (900., 600.)], (255, 105, 180)),
+            mk(
+                Kind::Ellipse,
+                &[(700., 480.), (900., 600.)],
+                (255, 105, 180),
+            ),
             mk(Kind::Polygon(8), &[(1100., 400.), (1200., 400.)], COLORS[1]),
         ];
         app.strokes[3].fill = true;
@@ -612,7 +681,8 @@ mod tests {
             let corner_alpha = pm.pixel(1800, 1000).unwrap().alpha();
             assert_eq!(corner_alpha, if drawing { 1 } else { 0 }, "{name}");
             if let Some(dir) = std::env::var_os("LITEPEN_RENDER_OUT") {
-                pm.save_png(std::path::Path::new(&dir).join(format!("{name}.png"))).unwrap();
+                pm.save_png(std::path::Path::new(&dir).join(format!("{name}.png")))
+                    .unwrap();
             }
         }
     }
@@ -623,7 +693,10 @@ mod tests {
         for size in [32u32, 64] {
             let rgba = logo_rgba(size).expect("logo decodes");
             let visible = rgba.chunks(4).filter(|p| p[3] > 128).count();
-            assert!(visible > (size * size / 5) as usize, "{size}px icon is mostly empty: {visible}");
+            assert!(
+                visible > (size * size / 5) as usize,
+                "{size}px icon is mostly empty: {visible}"
+            );
             if let Some(dir) = std::env::var_os("LITEPEN_RENDER_OUT") {
                 let mut bg = Pixmap::new(size, size).unwrap();
                 bg.fill(Color::from_rgba8(120, 120, 130, 255));
@@ -631,8 +704,16 @@ mod tests {
                 for (d, p) in ic.pixels_mut().iter_mut().zip(rgba.chunks(4)) {
                     *d = tiny_skia::ColorU8::from_rgba(p[0], p[1], p[2], p[3]).premultiply();
                 }
-                bg.draw_pixmap(0, 0, ic.as_ref(), &Default::default(), tiny_skia::Transform::identity(), None);
-                bg.save_png(std::path::Path::new(&dir).join(format!("icon{size}.png"))).unwrap();
+                bg.draw_pixmap(
+                    0,
+                    0,
+                    ic.as_ref(),
+                    &Default::default(),
+                    tiny_skia::Transform::identity(),
+                    None,
+                );
+                bg.save_png(std::path::Path::new(&dir).join(format!("icon{size}.png")))
+                    .unwrap();
             }
         }
     }

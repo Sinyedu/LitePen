@@ -7,14 +7,15 @@
 
 use std::ptr::{null, null_mut};
 
-use windows_sys::Win32::Foundation::{HWND, POINT, SIZE};
+use windows_sys::Win32::Foundation::{HWND, POINT, RECT, SIZE};
 use windows_sys::Win32::Graphics::Gdi::{
     CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GetDC, ReleaseDC, SelectObject,
     AC_SRC_ALPHA, AC_SRC_OVER, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, BLENDFUNCTION, DIB_RGB_COLORS,
     HBITMAP, HDC, HGDIOBJ,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetWindowLongPtrW, SetWindowLongPtrW, UpdateLayeredWindow, GWL_EXSTYLE, ULW_ALPHA, WS_EX_LAYERED,
+    GetWindowLongPtrW, GetWindowRect, SetWindowLongPtrW, SystemParametersInfoW, UpdateLayeredWindow, GWL_EXSTYLE,
+    SPI_GETWORKAREA, ULW_ALPHA, WS_EX_LAYERED,
 };
 
 pub struct Layered {
@@ -84,16 +85,22 @@ impl Layered {
         for p in px.chunks_exact_mut(4) {
             p.swap(0, 2);
         }
-        let size = SIZE { cx: self.w as i32, cy: self.h as i32 };
         let src = POINT { x: 0, y: 0 };
+        // Windows requires a size whenever a source bitmap is given (a null size is rejected and the
+        // window just stays blank). Use the window's own current size so the call can never resize
+        // it; sizing it from our bitmap once shrank the window on every redraw.
+        let mut rect = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+        // SAFETY: writes a RECT through a pointer to a local.
+        unsafe { GetWindowRect(self.hwnd, &mut rect) };
+        let size = SIZE { cx: rect.right - rect.left, cy: rect.bottom - rect.top };
         let blend = BLENDFUNCTION {
             BlendOp: AC_SRC_OVER as u8,
             BlendFlags: 0,
             SourceConstantAlpha: 255,
             AlphaFormat: AC_SRC_ALPHA as u8,
         };
-        // SAFETY: all pointers refer to locals that outlive the call; a null destination
-        // position keeps the window where the window manager put it.
+        // SAFETY: all pointers refer to locals that outlive the call. A null position keeps the
+        // window where it is, and `size` is its current size, so nothing moves or resizes.
         unsafe {
             UpdateLayeredWindow(self.hwnd, null_mut(), null(), &size, self.mem, &src, 0, &blend, ULW_ALPHA);
         }
@@ -120,4 +127,13 @@ impl Drop for Layered {
             DeleteDC(self.mem);
         }
     }
+}
+
+/// The primary monitor's work area (the screen minus the taskbar) as (x, y, width, height).
+pub fn work_area() -> Option<(i32, i32, u32, u32)> {
+    let mut r = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+    // SAFETY: SPI_GETWORKAREA writes a RECT through the pointer, which refers to a local.
+    let ok = unsafe { SystemParametersInfoW(SPI_GETWORKAREA, 0, (&mut r as *mut RECT).cast(), 0) };
+    (ok != 0 && r.right > r.left && r.bottom > r.top)
+        .then(|| (r.left, r.top, (r.right - r.left) as u32, (r.bottom - r.top) as u32))
 }
