@@ -1,0 +1,62 @@
+---
+import Layout from '../layouts/Layout.astro';
+const repo = 'https://github.com/Sinyedu/LitePen';
+---
+<Layout title="Terms of use – Litepen" description="Terms for using the Litepen app and website: free open-source software provided as is, under the MIT licence.">
+  <main class="legal">
+    <h1>Terms of use</h1>
+    <p class="fine">Last updated: 5 December 2026</p>
+
+    <h2>The software</h2>
+    <p>
+      Litepen is free, open-source software released under the
+      <a href={`${repo}/blob/main/LICENSE`}>MIT licence</a>. You may use, copy, modify and distribute it under
+      that licence's terms. If these terms and the licence ever conflict, the licence wins.
+    </p>
+
+    <h2>No warranty</h2>
+    <p>
+      The software is provided “as is”, without warranty of any kind, express or implied, including fitness for a
+      particular purpose and non-infringement. I make no promise that it is error-free, uninterrupted or
+      compatible with every system, such as every display setup, screen-capture limitation or other software you run.
+    </p>
+
+    <h2>Limitation of liability</h2>
+    <p>
+      To the extent permitted by law, the author is not liable for any claim, damages or other liability arising from
+      the use of, or inability to use, the software or this website. Nothing here excludes liability that cannot
+      be excluded by law, including consumer rights you have under mandatory law.
+    </p>
+
+    <h2>Your responsibility</h2>
+    <ul>
+      <li>
+        <b>Snapshots</b> are saved to <code>Pictures\Litepen</code> on your computer and can contain anything visible on screen,
+        including private or confidential information. You are responsible for how you store and share them.
+      </li>
+      <li>
+        <b>Downloads:</b> the app is currently not code-signed, so Windows may show a warning. Download only from
+        the official <a href={`${repo}/releases`}>GitHub Releases</a> page and compare the SHA-256 checksum if you want to be sure.
+      </li>
+      <li>Use the software lawfully, and respect the privacy and rights of others when you record or capture a screen.</li>
+    </ul>
+
+    <h2>The website</h2>
+    <p>
+      The website is informational. I try to keep it accurate but do not guarantee it is complete or up to date.
+      See the <a href="/privacy">privacy policy</a> for how the site handles data.
+    </p>
+
+    <h2>Name and logo</h2>
+    <p>
+      The MIT licence covers the code. The Litepen name and logo identify the official project. Please do not present a
+      modified version as the official Litepen.
+    </p>
+
+    <h2>Changes and contact</h2>
+    <p>
+      I may update these terms; the date above shows the latest version and the full history is public in the
+      <a href={repo}>repository</a>. Questions: <a href={`${repo}/issues`}>open an issue on GitHub</a>.
+    </p>
+  </main>
+</Layout>

@@ -27,7 +27,7 @@ const repo = 'https://github.com/Sinyedu/LitePen';
 
   <footer>
     © 2026 Simon Nyblom · <a href={`${repo}/blob/main/LICENSE`}>MIT licence</a> ·
-    <a href="/privacy">Privacy</a> · <a href={repo}>Source on GitHub</a>
+    <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href={repo}>Source on GitHub</a>
   </footer>
 </body>
 </html>
@@ -86,4 +86,7 @@ const repo = 'https://github.com/Sinyedu/LitePen';
 
   footer { text-align:center; padding:40px 24px; color:var(--dim); font-size:.85rem; border-top:1px solid var(--line); }
   @media (max-width:640px) { .nav nav a:not(:last-child) { display:none; } }
+  .legal { max-width: 720px; margin: 0 auto; padding: 56px 24px 72px; }
+    .legal h1 { font-size: 2.2rem; }
+    .legal h2 { margin-top: 36px; }
 </style>
