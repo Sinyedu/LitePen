@@ -1,8 +1,18 @@
 ---
-import Layout from "../layouts/Layout.astro";
+import { Image } from 'astro:assets';
+import Layout from '../layouts/Layout.astro';
+import logo from '../../../assets/logo/Litepen.png';
+
 const repo = 'https://github.com/Sinyedu/LitePen';
 // Stable URL: always serves the litepen.exe asset of the newest GitHub release.
 const downloadUrl = `${repo}/releases/latest/download/litepen.exe`;
+const ext = { target: '_blank', rel: 'noopener noreferrer' };
+
+const steps = [
+  ['Press the hotkey', 'Ctrl + Alt + D puts a transparent drawing layer over everything, from any app.'],
+  ['Draw', 'Pick pen, highlighter or a shape from the toolbar, or use a single key.'],
+  ['Press it again', 'Click-through returns: your drawings stay visible and your apps work underneath.'],
+];
 
 const features = [
   ['Pen & highlighter', 'Smooth freehand strokes with a colour picker and a size slider.'],
@@ -29,18 +39,29 @@ const shortcuts = [
   ['S  Z  C', 'Snapshot, undo, clear'],
   ['Esc', 'Quit'],
 ];
+
+const faq = [
+  ['Is it really free?', 'Yes. Litepen is open source under the MIT licence. There are no accounts, ads or paid tiers.'],
+  ['Does it collect any data?', 'No. The app never connects to the internet and has no telemetry. Snapshots are saved only on your computer, in Pictures\\Litepen. See the privacy policy for details.'],
+  ['Why does Windows warn me when I run it?', 'Litepen is new and not yet code-signed, so SmartScreen shows a warning for it. That is not a virus detection. See the SmartScreen section below for how to run it and how to verify the file.'],
+  ['Does it need installing?', 'No. It is one portable .exe. Run it and it sits in the system tray. Delete the file to remove it.'],
+  ['How do I quit?', 'Press Esc while drawing, or use Quit in the tray menu or the toolbar.'],
+];
 ---
 <Layout title="Litepen – lightweight screen annotation for Windows" description="Litepen draws on top of your screen. Pen, highlighter, shapes and snapshots behind one hotkey. A tiny, free, open-source Windows app.">
-  <main id="top">
+  <main id="main">
     <section class="hero">
+      <Image class="hero-logo" src={logo} width={200} alt="Litepen logo: a highlighter pen drawing a stroke" loading="eager" />
       <p class="eyebrow">Screen annotation for Windows</p>
       <h1>Draw on your screen.<br /><span>Then get out of the way.</span></h1>
       <p class="lead">
         Press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd>, sketch over anything, press it again and keep working.
         Litepen is a tiny native app that starts instantly and sips resources.
       </p>
-      <a class="btn" href={downloadUrl}>Download for Windows</a>
-      <a class="btn ghost" href={repo}>View source on GitHub</a>
+      <div class="cta">
+        <a class="btn" href={downloadUrl}>Download for Windows</a>
+        <a class="btn ghost" href={repo} {...ext}>View source on GitHub<span class="sr"> (opens in a new tab)</span></a>
+      </div>
       <p class="meta">Windows 10 / 11 · 64-bit · portable · free &amp; open source (MIT)</p>
     </section>
 
@@ -48,6 +69,15 @@ const shortcuts = [
       {stats.map(([value, label]) => (
         <div><strong>{value}</strong><span>{label}</span></div>
       ))}
+    </section>
+
+    <section id="how">
+      <h2>How it works</h2>
+      <ol class="steps">
+        {steps.map(([title, text], i) => (
+          <li><span class="num" aria-hidden="true">{i + 1}</span><div><h3>{title}</h3><p>{text}</p></div></li>
+        ))}
+      </ol>
     </section>
 
     <section id="why">
@@ -95,8 +125,9 @@ const shortcuts = [
     <section id="shortcuts">
       <h2>Shortcuts</h2>
       <table>
+        <caption class="sr">Keyboard shortcuts</caption>
         <tbody>
-          {shortcuts.map(([keys, what]) => (<tr><td><kbd>{keys}</kbd></td><td>{what}</td></tr>))}
+          {shortcuts.map(([keys, what]) => (<tr><th scope="row"><kbd>{keys}</kbd></th><td>{what}</td></tr>))}
         </tbody>
       </table>
     </section>
@@ -107,11 +138,11 @@ const shortcuts = [
         Litepen is written in Rust and released under the MIT licence. Read the code, build it yourself,
         report a bug or send a fix. The whole project, including this website, is in one repository.
       </p>
-      <p>
-        <a class="btn" href={repo}>Source code on GitHub</a>
-        <a class="btn ghost" href={`${repo}/issues`}>Report an issue</a>
-      </p>
-      <p class="fine">Build it yourself with <code>cargo build --release</code>. Instructions are in the <a href={`${repo}#build-from-source`}>README</a>.</p>
+      <div class="cta left">
+        <a class="btn" href={repo} {...ext}>Source code on GitHub<span class="sr"> (opens in a new tab)</span></a>
+        <a class="btn ghost" href={`${repo}/issues`} {...ext}>Report an issue<span class="sr"> (opens in a new tab)</span></a>
+      </div>
+      <p class="fine">Build it yourself with <code>cargo build --release</code>. Instructions are in the <a href={`${repo}#build-from-source`} {...ext}>README</a>.</p>
     </section>
 
     <section id="smartscreen">
@@ -129,18 +160,82 @@ const shortcuts = [
             <li>Click <b>Run anyway</b>.</li>
           </ol>
           <p>If your browser blocks the download, choose <b>Keep</b> in the downloads list.</p>
-          <p>Each <a href={`${repo}/releases/latest`}>release</a> lists a SHA-256 checksum so you can verify the file first.</p>
-          <p class="fine">PowerShell: <code>Get-FileHash litepen.exe</code>. Or build it yourself from the <a href={repo}>source</a>.</p>
+          <p>Each <a href={`${repo}/releases/latest`} {...ext}>release</a> lists a SHA-256 checksum so you can verify the file first.</p>
+          <p class="fine">PowerShell: <code>Get-FileHash litepen.exe</code>. Or build it yourself from the <a href={repo} {...ext}>source</a>.</p>
         </div>
         <div>
           <h3>How the warning goes away</h3>
           <ul>
-            <li><b>Code signing</b> removes the “unknown publisher” label. Open-source projects can apply to <a href="https://signpath.org/">SignPath Foundation</a> for free signing; otherwise Azure Trusted Signing or a certificate from a certificate authority costs money.</li>
+            <li><b>Code signing</b> removes the “unknown publisher” label. Open-source projects can apply to <a href="https://signpath.org/" {...ext}>SignPath Foundation</a> for free signing; otherwise Azure Trusted Signing or a certificate from a certificate authority costs money.</li>
             <li><b>Reputation</b> builds as people download a signed file. An EV certificate skips the wait.</li>
             <li><b>winget / Microsoft Store</b> installs avoid the prompt entirely.</li>
           </ul>
         </div>
       </div>
     </section>
+
+    <section id="faq">
+      <h2>Questions</h2>
+      <div class="faq">
+        {faq.map(([q, a]) => (
+          <details><summary>{q}</summary><p>{a}</p></details>
+        ))}
+      </div>
+      <p class="fine">More: <a href="/privacy">privacy policy</a> · <a href="/terms">terms of use</a></p>
+    </section>
+
+    <section class="final">
+      <h2>Ready to draw?</h2>
+      <div class="cta">
+        <a class="btn" href={downloadUrl}>Download for Windows</a>
+        <a class="btn ghost" href={repo} {...ext}>View source on GitHub<span class="sr"> (opens in a new tab)</span></a>
+      </div>
+    </section>
   </main>
 </Layout>
+
+<style is:global>
+  .hero { text-align:center; padding-top:64px; }
+  .hero-logo { height:auto; max-width:200px; width:60%; margin:0 auto 8px; display:block; }
+  .eyebrow { color:var(--accent); font-weight:600; text-transform:uppercase; letter-spacing:.12em; font-size:.8rem; margin-bottom:10px; }
+  .lead { font-size:1.2rem; max-width:620px; margin:0 auto 28px; }
+  .cta { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; }
+  .cta.left { justify-content:flex-start; margin-bottom:14px; }
+  .meta { font-size:.85rem; margin-top:16px; }
+
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:1px; background:var(--line);
+           border:1px solid var(--line); border-radius:12px; overflow:hidden; padding:0; max-width:892px; }
+  .stats div { background:var(--panel); padding:22px 16px; text-align:center; }
+  .stats strong { display:block; font-size:1.7rem; color:var(--accent); }
+  .stats span { color:var(--dim); font-size:.85rem; }
+
+  .steps { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px; }
+  .steps li { display:flex; gap:14px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; margin:0; }
+  .steps p { margin:0; font-size:.95rem; }
+  .num { flex:none; width:34px; height:34px; border-radius:50%; background:var(--accent); color:#1a1200; font-weight:700; display:grid; place-items:center; }
+
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; }
+  .grid article { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; transition:border-color .15s; }
+  .grid article:hover { border-color:#3a4150; }
+  .grid p { margin:0; font-size:.95rem; }
+
+  ul, ol { color:var(--dim); padding-left:22px; }
+  li { margin-bottom:6px; }
+  li b { color:var(--text); }
+
+  table { width:100%; border-collapse:collapse; }
+  th, td { padding:10px 6px; border-bottom:1px solid var(--line); color:var(--dim); text-align:left; font-weight:400; }
+  th { width:36%; white-space:nowrap; }
+
+  .two { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:28px; background:var(--panel);
+         border:1px solid var(--line); border-radius:12px; padding:22px; }
+  .two p:last-child { margin-bottom:0; }
+
+  .faq details { background:var(--panel); border:1px solid var(--line); border-radius:10px; margin-bottom:10px; padding:0 16px; }
+  .faq summary { cursor:pointer; padding:14px 0; font-weight:600; }
+  .faq p { margin:0 0 14px; }
+
+  .final { text-align:center; padding-bottom:80px; }
+  .final h2 { font-size:2rem; }
+  @media (prefers-reduced-motion: reduce) { .grid article { transition:none; } }
+</style>
