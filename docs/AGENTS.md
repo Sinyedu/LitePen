@@ -10,7 +10,8 @@ Product constraints, which every change must keep:
 
 - Fast startup, low memory, and near-zero idle CPU. The event loop sleeps (`ControlFlow::Wait`) until there is input or a toast expires; never add a timer-driven redraw.
 - No accounts or telemetry. No network access unless the user explicitly triggers it (such as clicking "Check for updates"); never at startup or in the background. Any request must be documented on the privacy page (`web/src/pages/privacy.astro`) and in the README: what is sent, to whom, and when.
-- The only files written are snapshots in `Pictures\Litepen`. Writing anything else (such as a settings file) requires updating the README and the privacy page.
+- Files written: snapshots in the user's Pictures folder (`Litepen` subfolder), and, once #6 lands, one small settings file in `%APPDATA%\Litepen`. Nothing else; any new file or location requires updating the README and the privacy page.
+- The website collects nothing either: no analytics, tracking scripts, cookies, or third-party embeds in `web/`.
 - Dependencies are judged case by case: add a crate only when it clearly beats writing the code ourselves. Prefer `windows-sys` features over new crates for Win32 APIs. A pull request that adds a runtime dependency states the release `.exe` size before and after (currently about 1.8 MB).
 - A simple interface: prefer one good default over a setting.
 
@@ -33,7 +34,7 @@ Two windows exist: the annotation window, and an owned toolbar window above it. 
 
 ## Platforms
 
-Litepen targets Windows 10 and 11 (x64) today, but macOS and Linux ports should stay possible. Keep platform-specific code at the edges:
+Litepen targets Windows 10 version 1809 and later, and Windows 11 (x64). APIs available since 1809, such as per-monitor DPI awareness v2, can be used without fallbacks; anything newer needs a runtime check and a fallback. macOS and Linux ports should stay possible, so keep platform-specific code at the edges:
 
 - Win32 calls (`windows-sys`) belong in the platform modules: `layered.rs` (window presentation, click-through, work area) and `capture.rs` (screen capture, file locations). Add a new platform module for new OS integration, such as the clipboard or a single-instance lock, rather than spreading Win32 calls through other files.
 - `shapes.rs`, `toolbar.rs`, `text.rs` and `logo.rs` stay platform-neutral: tiny-skia, fontdue and plain Rust only.
