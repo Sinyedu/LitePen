@@ -32,6 +32,10 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      # build.rs embeds the .exe icon with windres; release builds fail without it.
+      - name: Check windres
+        run: windres --version
+
       - name: Format
         run: cargo fmt --check
 

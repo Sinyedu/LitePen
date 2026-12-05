@@ -7,6 +7,8 @@
 
 mod capture;
 mod layered;
+#[cfg(has_logo)]
+mod logo;
 mod shapes;
 mod text;
 mod toolbar;
@@ -586,55 +588,14 @@ impl ApplicationHandler<UserEvent> for App {
     }
 }
 
-/// The logo cropped to its pen-and-stroke emblem (the wordmark is unreadable at icon sizes),
-/// scaled to `size` x `size` straight-alpha RGBA. `None` when the logo wasn't present at build.
+/// The logo's emblem as `size` x `size` straight-alpha RGBA. `None` when the logo wasn't present
+/// at build.
 #[cfg(has_logo)]
 fn logo_rgba(size: u32) -> Option<Vec<u8>> {
-    use tiny_skia::{FilterQuality, Pixmap, PixmapPaint, Transform};
-    let logo = Pixmap::decode_png(include_bytes!("../assets/logo/Litepen.png")).ok()?;
-    let (w, h) = (logo.width(), logo.height());
-    // The emblem sits above the wordmark (which starts ~66% down); ignore faint edge speckle.
-    let rows = (h as f32 * 0.65) as u32;
-    let (mut x0, mut y0, mut x1, mut y1) = (w, rows, 0, 0);
-    for y in 0..rows {
-        for x in 0..w {
-            if logo.pixel(x, y)?.alpha() > 100 {
-                (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x), y1.max(y));
-            }
-        }
-    }
-    if x1 <= x0 || y1 <= y0 {
-        return None;
-    }
-    let side = (x1 - x0).max(y1 - y0) as f32;
-    let k = size as f32 / side;
-    // Centre the emblem inside the square icon.
-    let off = (
-        (side - (x1 - x0) as f32) / 2.0,
-        (side - (y1 - y0) as f32) / 2.0,
-    );
-    // Cut out just the emblem first, so nothing outside it (the wordmark) can land in the square.
-    let emblem = logo.clone_rect(tiny_skia::IntRect::from_xywh(
-        x0 as i32,
-        y0 as i32,
-        x1 - x0 + 1,
-        y1 - y0 + 1,
-    )?)?;
-    let mut out = Pixmap::new(size, size)?;
-    out.draw_pixmap(
-        0,
-        0,
-        emblem.as_ref(),
-        &PixmapPaint {
-            quality: FilterQuality::Bicubic,
-            ..Default::default()
-        },
-        Transform::from_scale(k, k).post_translate(off.0 * k, off.1 * k),
-        None,
-    );
+    let icon = logo::emblem(include_bytes!("../assets/logo/Litepen.png"), size)?;
     // tiny-skia stores premultiplied pixels; icon APIs want straight RGBA.
     Some(
-        out.pixels()
+        icon.pixels()
             .iter()
             .flat_map(|p| {
                 let c = p.demultiply();

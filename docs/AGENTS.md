@@ -23,7 +23,8 @@ Product constraints, which every change must keep:
 | `src/shapes.rs` | Stroke geometry, drawing, eraser hit testing |
 | `src/toolbar.rs` | Toolbar layout per dock, hit testing, icons, popups, tooltips, HSV color math |
 | `src/text.rs` | Font loading and text rendering (fontdue) |
-| `build.rs` | Embeds `assets/logo/Litepen.png` when present (`cfg(has_logo)`) |
+| `src/logo.rs` | Crops the logo to its emblem; shared by the app and `build.rs` |
+| `build.rs` | When `assets/logo/Litepen.png` exists: sets `cfg(has_logo)` and embeds the .exe icon (writes a `.res`, converts it with `windres`; release builds fail without it) |
 | `web/` | Astro landing, privacy, and terms pages |
 | `.github/workflows/` | `ci.yml` (checks on PRs and main), `release.yml` (tag `v*` publishes a release) |
 
