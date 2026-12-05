@@ -1,7 +1,11 @@
 ---
+import { readFileSync } from 'node:fs';
 import Layout from '../layouts/Layout.astro';
 
 const repo = 'https://github.com/Sinyedu/LitePen';
+// Read at build time, so a version bump in Cargo.toml updates the site on its next deploy.
+const cargo = readFileSync(new URL('../../../Cargo.toml', import.meta.url), 'utf8');
+const version = cargo.match(/^version = "(.+)"/m)?.[1];
 // Stable URL: always serves the litepen.exe asset of the newest GitHub release.
 const downloadUrl = `${repo}/releases/latest/download/litepen.exe`;
 const ext = { target: '_blank', rel: 'noopener noreferrer' };
@@ -47,7 +51,7 @@ const faq: [string, string][] = [
           <a class="button" href={downloadUrl}>Download for Windows <span class="size">~1.7 MB</span></a>
           <a class="button secondary" href={repo} {...ext}>View the source<span class="sr"> (opens in a new tab)</span></a>
         </div>
-        <p class="fine compatibility">Windows 10 &amp; 11 · 64-bit · Free forever</p>
+        <p class="fine compatibility">{version && `Version ${version} · `}Windows 10 &amp; 11 · 64-bit · Free forever</p>
         <ul class="hero-facts" aria-label="At a glance"><li>No installer</li><li>Works offline</li><li>Open source</li></ul>
       </div>
 
@@ -160,6 +164,7 @@ const faq: [string, string][] = [
         <div>
           <a class="button" href={downloadUrl}>Download litepen.exe <span class="size">~1.7 MB</span></a>
           <p class="after">
+            {version && <>Latest version: <a href={`${repo}/releases/tag/v${version}`} {...ext}>{version}<span class="sr"> (opens in a new tab)</span></a>. </>}
             There is no installer. Run the file and Litepen appears in the system tray.
             Every version is on the <a href={`${repo}/releases`} {...ext}>releases page<span class="sr"> (opens in a new tab)</span></a>.
           </p>
