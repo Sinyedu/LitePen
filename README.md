@@ -81,11 +81,11 @@ The landing page lives in [`web/`](web) (Astro): `cd web && npm install && npm r
 
 ## Contributing and community
 
-Contributions are welcome. Read the [contribution guide](CONTRIBUTING.md) for setup, testing, and pull requests.
+Contributions are welcome. Read the [contribution guide](docs/CONTRIBUTING.md) for setup, testing, and pull requests.
 
-- [Get help or report a bug](SUPPORT.md)
-- [Code of conduct](CODE_OF_CONDUCT.md)
-- [Report a security vulnerability](SECURITY.md)
+- [Get help or report a bug](docs/SUPPORT.md)
+- [Code of conduct](docs/CODE_OF_CONDUCT.md)
+- [Report a security vulnerability](docs/SECURITY.md)
 
 ## License
 

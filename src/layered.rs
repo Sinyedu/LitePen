@@ -111,7 +111,7 @@ impl Layered {
         let px = unsafe {
             std::slice::from_raw_parts_mut(self.bits, self.w as usize * self.h as usize * 4)
         };
-        for p in px.chunks_exact_mut(4) {
+        for p in px.as_chunks_mut::<4>().0 {
             p.swap(0, 2);
         }
         let src = POINT { x: 0, y: 0 };

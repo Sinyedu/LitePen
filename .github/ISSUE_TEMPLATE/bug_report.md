@@ -4,7 +4,7 @@ about: Report broken behavior in Litepen or its website
 title: ''
 ---
 
-<!-- For vulnerabilities, follow SECURITY.md instead of posting details here. -->
+<!-- For vulnerabilities, follow docs/SECURITY.md instead of posting details here. -->
 
 ## What happened?
 

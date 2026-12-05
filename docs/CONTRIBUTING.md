@@ -52,8 +52,10 @@ Run the checks relevant to your change:
 ```powershell
 cargo fmt --check
 cargo test
-cargo clippy --all-targets
+cargo clippy --all-targets -- -D warnings
 ```
+
+CI runs the same checks, plus the website build, on every pull request and push to main. Clippy warnings fail the build.
 
 The capture test requires an interactive Windows desktop. If you are working in a headless session, run the remaining tests with:
 
@@ -61,7 +63,7 @@ The capture test requires an interactive Windows desktop. If you are working in 
 cargo test -- --skip capture::tests::captures_requested_size
 ```
 
-State that the capture test was skipped in your pull request. Changes to capture still need verification on an interactive desktop. Existing lint or formatting findings may be present; avoid unrelated cleanup and identify any checks you could not complete.
+State that the capture test was skipped in your pull request. Changes to capture still need verification on an interactive desktop. Avoid unrelated cleanup and identify any checks you could not complete.
 
 For changes to input, rendering, or Windows integration, manually check the affected behavior. Useful checks include drawing and erasing, undo and clear, toolbar docks and popups, Ctrl+Alt+D and tray actions, clicks on empty and annotated areas in click-through mode, and snapshots. Open saved PNGs to check their content. Mention your Windows version, display scaling, and monitor setup when relevant.
 
@@ -89,4 +91,4 @@ Check affected pages at narrow and wide viewport sizes, including keyboard navig
 4. Update user documentation when behavior or shortcuts change.
 5. Open a pull request explaining the problem, result, and how you verified it. Link related issues and include screenshots for visible changes when useful.
 
-Do not include private screen content, credentials, or personal paths in screenshots and logs. By submitting a contribution, you agree to license it under the project's [MIT license](LICENSE).
+Do not include private screen content, credentials, or personal paths in screenshots and logs. By submitting a contribution, you agree to license it under the project's [MIT license](../LICENSE).
