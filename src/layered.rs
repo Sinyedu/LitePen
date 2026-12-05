@@ -15,7 +15,7 @@ use windows_sys::Win32::Graphics::Gdi::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetWindowLongPtrW, GetWindowRect, SetWindowLongPtrW, SystemParametersInfoW, UpdateLayeredWindow, GWL_EXSTYLE,
-    SPI_GETWORKAREA, ULW_ALPHA, WS_EX_LAYERED,
+    SPI_GETWORKAREA, ULW_ALPHA, WS_EX_LAYERED, WS_EX_TRANSPARENT,
 };
 
 pub struct Layered {
@@ -42,6 +42,24 @@ impl Layered {
             ReleaseDC(null_mut(), screen);
             Self { hwnd, mem, bmp: null_mut(), old: null_mut(), bits: null_mut(), w: 0, h: 0 }
         }
+    }
+
+    /// Layered windows with WS_EX_TRANSPARENT pass all mouse input to windows underneath.
+    /// Keep controls in a separate owned window so they remain interactive.
+    pub fn set_click_through(&self, on: bool) -> Result<(), std::io::Error> {
+        // SAFETY: hwnd is a live window; preserve its other extended styles.
+        unsafe {
+            let ex = GetWindowLongPtrW(self.hwnd, GWL_EXSTYLE) | WS_EX_LAYERED as isize;
+            let ex = if on {
+                ex | WS_EX_TRANSPARENT as isize
+            } else {
+                ex & !(WS_EX_TRANSPARENT as isize)
+            };
+            if SetWindowLongPtrW(self.hwnd, GWL_EXSTYLE, ex) == 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+        }
+        Ok(())
     }
 
     /// The RGBA pixel buffer for a `w` x `h` frame, (re)allocated when the size changes.
@@ -136,4 +154,37 @@ pub fn work_area() -> Option<(i32, i32, u32, u32)> {
     let ok = unsafe { SystemParametersInfoW(SPI_GETWORKAREA, 0, (&mut r as *mut RECT).cast(), 0) };
     (ok != 0 && r.right > r.left && r.bottom > r.top)
         .then(|| (r.left, r.top, (r.right - r.left) as u32, (r.bottom - r.top) as u32))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        CreateWindowExW, DestroyWindow, WS_EX_TOOLWINDOW, WS_POPUP,
+    };
+
+    #[test]
+    fn click_through_switch_preserves_layered_and_tool_window_styles() {
+        let class: Vec<u16> = "STATIC\0".encode_utf16().collect();
+        // SAFETY: STATIC is a system class; the hidden test window owns no borrowed data.
+        let hwnd = unsafe {
+            CreateWindowExW(
+                WS_EX_TOOLWINDOW, class.as_ptr(), null(), WS_POPUP,
+                0, 0, 16, 16, null_mut(), null_mut(), null_mut(), null(),
+            )
+        };
+        assert!(!hwnd.is_null(), "{}", std::io::Error::last_os_error());
+        let layered = Layered::new(hwnd as isize);
+        for on in [true, false, true, false] {
+            layered.set_click_through(on).unwrap();
+            // SAFETY: hwnd remains live until the end of this test.
+            let ex = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) } as u32;
+            assert_ne!(ex & WS_EX_LAYERED, 0);
+            assert_ne!(ex & WS_EX_TOOLWINDOW, 0);
+            assert_eq!(ex & WS_EX_TRANSPARENT != 0, on);
+        }
+        drop(layered);
+        // SAFETY: this test created the window and has released the presenter.
+        unsafe { DestroyWindow(hwnd) };
+    }
 }

@@ -35,6 +35,7 @@ use winit::{
     event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent},
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy},
     keyboard::{Key, NamedKey},
+    platform::windows::WindowAttributesExtWindows,
     raw_window_handle::{HasWindowHandle, RawWindowHandle},
     window::{Window, WindowId, WindowLevel},
 };
@@ -65,8 +66,11 @@ enum UserEvent {
 
 pub struct App {
     pub drawing: bool,
-    window: Option<Rc<Window>>,
+    // The owned UI window must be dropped before its annotation-window owner.
+    ui_layered: Option<Layered>,
+    ui_window: Option<Rc<Window>>,
     layered: Option<Layered>,
+    window: Option<Rc<Window>>,
     strokes: Vec<Stroke>,
     current: Option<Stroke>,
     pub tool: Tool,
@@ -94,8 +98,10 @@ impl App {
         widths[Tool::Eraser as usize] = 10.0;
         Self {
             drawing: true,
-            window: None,
+            ui_layered: None,
+            ui_window: None,
             layered: None,
+            window: None,
             strokes: Vec::new(),
             current: None,
             tool: Tool::Pen,
@@ -113,6 +119,30 @@ impl App {
             hide_ui: false,
             toast: None,
             font: OnceCell::new(),
+        }
+    }
+
+    /// Register the optional shortcut, retaining toolbar and tray control on failure.
+    fn register_hotkey(&mut self) -> Option<GlobalHotKeyManager> {
+        let hotkey = GlobalHotKeyManager::new().and_then(|manager| {
+            manager.register(HotKey::new(
+                Some(Modifiers::CONTROL | Modifiers::ALT),
+                Code::KeyD,
+            ))?;
+            Ok(manager)
+        });
+        // Retain a successful manager for the event loop lifetime. Registration failure is
+        // nonfatal: both the toolbar and tray still offer the toggle action.
+        match hotkey {
+            Ok(manager) => Some(manager),
+            Err(e) => {
+                eprintln!("Global hotkey unavailable: {e}");
+                self.toast = Some((
+                    "Ctrl+Alt+D unavailable. Use the toolbar or tray to toggle.".into(),
+                    Instant::now() + TOAST_DURATION,
+                ));
+                None
+            }
         }
     }
 
@@ -167,6 +197,10 @@ impl App {
         for s in self.strokes.iter().chain(self.current.iter()) {
             shapes::draw(pm, s);
         }
+    }
+
+    fn render_ui(&self, pm: &mut PixmapMut) {
+        pm.fill(Color::TRANSPARENT);
         if !self.hide_ui {
             let v = View {
                 w: pm.width() as f32,
@@ -199,6 +233,15 @@ impl App {
         }
         layered.present();
         self.layered = Some(layered);
+        if let Some(mut ui) = self.ui_layered.take() {
+            if let Some(buf) = ui.buffer(size.width, size.height)
+                && let Some(mut pm) = PixmapMut::from_bytes(buf, size.width, size.height)
+            {
+                self.render_ui(&mut pm);
+                ui.present();
+            }
+            self.ui_layered = Some(ui);
+        }
     }
 
     fn request_redraw(&self) {
@@ -207,16 +250,25 @@ impl App {
         }
     }
 
-    /// Switch between drawing and click-through. The toolbar stays visible and usable in
-    /// click-through mode: only its pixels (and your drawings) catch the mouse.
+    /// Switch annotation input while the separate toolbar remains interactive.
     fn set_drawing(&mut self, on: bool) {
+        if let Some(layered) = &self.layered
+            && let Err(e) = layered.set_click_through(!on)
+        {
+            self.toast = Some((
+                format!("Could not switch mouse input: {e}"),
+                Instant::now() + TOAST_DURATION,
+            ));
+            self.request_redraw();
+            return;
+        }
         self.drawing = on;
         self.current = None;
         self.erasing = false;
         self.drag = None;
         self.popup = None;
         if on {
-            if let Some(w) = &self.window {
+            if let Some(w) = &self.ui_window {
                 w.focus_window();
             }
         }
@@ -345,7 +397,7 @@ impl App {
             self.drag = Some(d);
             self.apply_drag(d, x, y);
         } else if toolbar::over_ui(v, self.popup, x, y) || !self.drawing {
-            // Bar/popup padding, or a drawn pixel in click-through mode: nothing to do.
+            // Bar/popup padding, or input queued before switching modes.
         } else {
             self.popup = None;
             if self.tool == Tool::Eraser {
@@ -430,16 +482,45 @@ impl ApplicationHandler<UserEvent> for App {
         let window = Rc::new(el.create_window(attrs).unwrap());
         if let Ok(RawWindowHandle::Win32(h)) = window.window_handle().map(|h| h.as_raw()) {
             self.layered = Some(Layered::new(h.hwnd.get()));
+            // An owned window always stays above its owner. Transparent pixels outside the
+            // controls pass input to the annotation window (or the apps below it).
+            let ui_attrs = Window::default_attributes()
+                .with_title("Litepen toolbar")
+                .with_decorations(false)
+                .with_resizable(false)
+                .with_skip_taskbar(true)
+                .with_owner_window(h.hwnd.get())
+                .with_position(window.inner_position().unwrap_or_default())
+                .with_inner_size(window.inner_size());
+            let ui = Rc::new(el.create_window(ui_attrs).unwrap());
+            if let Ok(RawWindowHandle::Win32(h)) = ui.window_handle().map(|h| h.as_raw()) {
+                self.ui_layered = Some(Layered::new(h.hwnd.get()));
+            }
+            self.ui_window = Some(ui);
         }
         self.window = Some(window);
         self.request_redraw();
     }
 
-    fn window_event(&mut self, el: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+    fn window_event(&mut self, el: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
         match event {
             WindowEvent::CloseRequested => el.exit(),
             WindowEvent::RedrawRequested => self.redraw(),
-            WindowEvent::Resized(_) => self.request_redraw(),
+            WindowEvent::Resized(size) => {
+                if self.window.as_ref().is_some_and(|w| w.id() == id)
+                    && let Some(ui) = &self.ui_window
+                {
+                    let _ = ui.request_inner_size(size);
+                }
+                self.request_redraw();
+            }
+            WindowEvent::Moved(position) => {
+                if self.window.as_ref().is_some_and(|w| w.id() == id)
+                    && let Some(ui) = &self.ui_window
+                {
+                    ui.set_outer_position(position);
+                }
+            }
             WindowEvent::CursorMoved { position, .. } => self.on_move(position),
             WindowEvent::CursorLeft { .. } if self.hover.take().is_some() => self.request_redraw(),
             WindowEvent::MouseWheel { delta, .. } if self.tool == Tool::Polygon => {
@@ -594,15 +675,14 @@ fn main() {
             let _ = proxy.send_event(UserEvent::Toggle);
         }
     }));
-    let manager = GlobalHotKeyManager::new().unwrap();
-    manager
-        .register(HotKey::new(
-            Some(Modifiers::CONTROL | Modifiers::ALT),
-            Code::KeyD,
-        ))
-        .expect("Ctrl+Alt+D is already taken by another app");
-
-    let toggle_item = MenuItem::new("Toggle draw / click-through (Ctrl+Alt+D)", true, None);
+    let mut app = App::new();
+    let _manager = app.register_hotkey();
+    let toggle_label = if _manager.is_some() {
+        "Toggle draw / click-through (Ctrl+Alt+D)"
+    } else {
+        "Toggle draw / click-through (hotkey unavailable)"
+    };
+    let toggle_item = MenuItem::new(toggle_label, true, None);
     let quit_item = MenuItem::new("Quit Litepen", true, None);
     let menu = Menu::new();
     menu.append_items(&[&toggle_item, &quit_item]).unwrap();
@@ -625,13 +705,34 @@ fn main() {
         .build()
         .unwrap();
 
-    el.run_app(&mut App::new()).unwrap();
+    el.run_app(&mut app).unwrap();
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use tiny_skia::Pixmap;
+
+    #[test]
+    fn hotkey_conflict_keeps_toolbar_fallback_available() {
+        let blocker = GlobalHotKeyManager::new().unwrap();
+        match blocker.register(HotKey::new(
+            Some(Modifiers::CONTROL | Modifiers::ALT),
+            Code::KeyD,
+        )) {
+            Ok(()) | Err(global_hotkey::Error::AlreadyRegistered(_)) => {}
+            Err(e) => panic!("could not arrange hotkey conflict: {e}"),
+        }
+        let mut app = App::new();
+        assert!(app.register_hotkey().is_none());
+        assert!(
+            app.toast.as_ref().unwrap().0.contains("Use the toolbar or tray")
+        );
+        app.set_drawing(false);
+        assert!(!app.drawing);
+        app.set_drawing(true);
+        assert!(app.drawing);
+    }
 
     /// Renders every shape plus the toolbar, a popup and a tooltip. Set LITEPEN_RENDER_OUT to a
     /// directory to also save frames (and the icons) as PNGs for eyeballing.
@@ -677,6 +778,22 @@ mod tests {
             app.color = toolbar::hsv_to_rgb(app.hsv);
             let mut pm = Pixmap::new(1920, 1080).unwrap();
             app.render(&mut pm.as_mut());
+            let mut ui = Pixmap::new(1920, 1080).unwrap();
+            app.render_ui(&mut ui.as_mut());
+            // Controls and annotations must remain on separate native surfaces.
+            assert_eq!(ui.pixel(380, 380).unwrap().alpha(), 0, "{name}");
+            assert!(
+                pm.pixel(380, 380).unwrap().alpha() > 0,
+                "annotation missing: {name}"
+            );
+            assert!(
+                ui.pixels().iter().any(|p| p.alpha() > 0),
+                "toolbar missing: {name}"
+            );
+            pm.draw_pixmap(
+                0, 0, ui.as_ref(), &Default::default(),
+                tiny_skia::Transform::identity(), None,
+            );
             // Click-through mode must not paint the input catcher over empty space.
             let corner_alpha = pm.pixel(1800, 1000).unwrap().alpha();
             assert_eq!(corner_alpha, if drawing { 1 } else { 0 }, "{name}");
