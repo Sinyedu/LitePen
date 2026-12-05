@@ -7,6 +7,7 @@ edition = "2024"
 global-hotkey = "0.11.0"
 softbuffer = "0.4.8"
 tiny-skia = "0.12.0"
+tray-icon = "0.28.0"
 winit = "0.30.13"
 
 [profile.release]

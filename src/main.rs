@@ -8,6 +8,10 @@ use global_hotkey::{
     GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState,
 };
 use softbuffer::{Context, Surface};
+use tray_icon::{
+    menu::{Menu, MenuEvent, MenuItem},
+    Icon, TrayIconBuilder,
+};
 use tiny_skia::{Color, LineCap, LineJoin, Paint, PathBuilder, Pixmap, Stroke as SkStroke, Transform};
 use winit::{
     application::ApplicationHandler,
@@ -32,7 +36,10 @@ struct Stroke {
     width: f32,
 }
 
-struct ToggleMode;
+enum UserEvent {
+    Toggle,
+    Quit,
+}
 
 struct App {
     drawing: bool,
@@ -132,9 +139,12 @@ fn draw_stroke(pixmap: &mut Pixmap, s: &Stroke) {
     }
 }
 
-impl ApplicationHandler<ToggleMode> for App {
-    fn user_event(&mut self, _el: &ActiveEventLoop, _e: ToggleMode) {
-        self.toggle_mode();
+impl ApplicationHandler<UserEvent> for App {
+    fn user_event(&mut self, el: &ActiveEventLoop, e: UserEvent) {
+        match e {
+            UserEvent::Toggle => self.toggle_mode(),
+            UserEvent::Quit => el.exit(),
+        }
     }
 
     fn resumed(&mut self, el: &ActiveEventLoop) {
@@ -207,19 +217,44 @@ impl ApplicationHandler<ToggleMode> for App {
 }
 
 fn main() {
-    let el = EventLoop::<ToggleMode>::with_user_event().build().unwrap();
+    let el = EventLoop::<UserEvent>::with_user_event().build().unwrap();
     el.set_control_flow(ControlFlow::Wait);
 
-    let proxy: EventLoopProxy<ToggleMode> = el.create_proxy();
+    let proxy: EventLoopProxy<UserEvent> = el.create_proxy();
     GlobalHotKeyEvent::set_event_handler(Some(move |e: GlobalHotKeyEvent| {
         if e.state == HotKeyState::Pressed {
-            let _ = proxy.send_event(ToggleMode);
+            let _ = proxy.send_event(UserEvent::Toggle);
         }
     }));
     let manager = GlobalHotKeyManager::new().unwrap();
     manager
         .register(HotKey::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyD))
         .expect("Ctrl+Alt+D is already taken by another app");
+
+    let toggle_item = MenuItem::new("Toggle draw / click-through (Ctrl+Alt+D)", true, None);
+    let quit_item = MenuItem::new("Quit Litepen", true, None);
+    let menu = Menu::new();
+    menu.append_items(&[&toggle_item, &quit_item]).unwrap();
+    let (toggle_id, quit_id) = (toggle_item.id().clone(), quit_item.id().clone());
+    let proxy = el.create_proxy();
+    MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |e: MenuEvent| {
+        let ev = if e.id == toggle_id {
+            UserEvent::Toggle
+        } else if e.id == quit_id {
+            UserEvent::Quit
+        } else {
+            return;
+        };
+        let _ = proxy.send_event(ev);
+    })));
+    // 16x16 solid red dot-ish square icon; replace with real artwork later.
+    let rgba: Vec<u8> = (0..16 * 16).flat_map(|_| [230u8, 40, 40, 255]).collect();
+    let _tray = TrayIconBuilder::new()
+        .with_menu(Box::new(menu))
+        .with_tooltip("Litepen")
+        .with_icon(Icon::from_rgba(rgba, 16, 16).unwrap())
+        .build()
+        .unwrap();
 
     el.run_app(&mut App::new()).unwrap();
 }
