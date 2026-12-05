@@ -888,7 +888,7 @@ pub fn tooltip_text(app: &App, item: Item) -> String {
         Item::Color(i) => format!("{} ({})", COLOR_NAMES[i], i + 1),
         Item::Picker => "Custom color".into(),
         Item::Size => format!(
-            "Size: {} px. Each tool remembers its own size ([ and ] also change it)",
+            "Size: {} px. Each tool remembers its own size (- and + also change it)",
             app.width()
         ),
         Item::Snapshot => "Snapshot: save a PNG of the screen to Pictures\\Litepen (S)".into(),

@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 //! Litepen: lightweight screen annotation overlay.
-//! Keys: P pen, H highlighter, E eraser, 1-5 color, [ / ] size, , / . polygon sides,
+//! Keys: P pen, H highlighter, E eraser, 1-5 color, - / + (or [ / ]) size, , / . polygon sides,
 //! S snapshot, Z undo, C clear, Esc quit.
 //! Global hotkey Ctrl+Alt+D toggles drawing / click-through.
 
@@ -554,12 +554,14 @@ impl ApplicationHandler<UserEvent> for App {
                             "s" | "S" => Some(Item::Snapshot),
                             "z" | "Z" => Some(Item::Undo),
                             "c" | "C" => Some(Item::Clear),
-                            "[" => {
+                            // + and - are single keys on most layouts (and the numpad);
+                            // = is + without Shift on US keyboards.
+                            "[" | "-" => {
                                 self.set_width(self.width() - 1.0);
                                 self.request_redraw();
                                 None
                             }
-                            "]" => {
+                            "]" | "+" | "=" => {
                                 self.set_width(self.width() + 1.0);
                                 self.request_redraw();
                                 None

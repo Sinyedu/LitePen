@@ -37,7 +37,7 @@ thing, instantly, and disappears when you are done. No account, no telemetry, no
 | `Ctrl` `Alt` `D` | Toggle drawing / click-through (global) |
 | `P` `H` `E`      | Pen, highlighter, eraser                |
 | `1`–`5`          | Preset colors                          |
-| `[` `]`          | Smaller / larger stroke                 |
+| `-` `+`          | Smaller / larger stroke (or `[` `]`)    |
 | `,` `.`          | Fewer / more polygon sides              |
 | `S` `Z` `C`      | Snapshot, undo, clear                   |
 | `Esc`            | Quit                                    |
