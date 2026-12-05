@@ -91,6 +91,6 @@ Check affected pages at narrow and wide viewport sizes, including keyboard navig
 2. Implement the change in the module that owns the behavior, and add or update tests where they provide useful regression coverage.
 3. Keep unsafe Windows API calls documented, validate their results, and release owned handles on all paths.
 4. Update user documentation when behavior or shortcuts change.
-5. Open a pull request explaining the problem, result, and how you verified it. Link related issues and include screenshots for visible changes when useful.
+5. Open a pull request explaining the problem, result, and how you verified it. Title it in [Conventional Commits](https://www.conventionalcommits.org/) style, such as `fix: keep shortcuts working on AZERTY layouts`, since the title becomes the commit on main. Link related issues and include screenshots for visible changes when useful.
 
 Do not include private screen content, credentials, or personal paths in screenshots and logs. By submitting a contribution, you agree to license it under the project's [MIT license](../LICENSE).
