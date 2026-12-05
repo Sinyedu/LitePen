@@ -726,7 +726,11 @@ mod tests {
         let mut app = App::new();
         assert!(app.register_hotkey().is_none());
         assert!(
-            app.toast.as_ref().unwrap().0.contains("Use the toolbar or tray")
+            app.toast
+                .as_ref()
+                .unwrap()
+                .0
+                .contains("Use the toolbar or tray")
         );
         app.set_drawing(false);
         assert!(!app.drawing);
@@ -791,8 +795,12 @@ mod tests {
                 "toolbar missing: {name}"
             );
             pm.draw_pixmap(
-                0, 0, ui.as_ref(), &Default::default(),
-                tiny_skia::Transform::identity(), None,
+                0,
+                0,
+                ui.as_ref(),
+                &Default::default(),
+                tiny_skia::Transform::identity(),
+                None,
             );
             // Click-through mode must not paint the input catcher over empty space.
             let corner_alpha = pm.pixel(1800, 1000).unwrap().alpha();

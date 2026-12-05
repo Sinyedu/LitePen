@@ -10,16 +10,27 @@ pub fn load() -> Option<Font> {
 }
 
 pub fn measure(font: &Font, text: &str, px: f32) -> f32 {
-    text.chars().map(|c| font.metrics(c, px).advance_width).sum()
+    text.chars()
+        .map(|c| font.metrics(c, px).advance_width)
+        .sum()
 }
 
 /// (ascent, descent) in pixels; descent is negative.
 pub fn vertical(font: &Font, px: f32) -> (f32, f32) {
-    font.horizontal_line_metrics(px).map_or((px, -px * 0.25), |m| (m.ascent, m.descent))
+    font.horizontal_line_metrics(px)
+        .map_or((px, -px * 0.25), |m| (m.ascent, m.descent))
 }
 
 /// Draw `text` with its baseline at `baseline`, blending onto the premultiplied pixmap.
-pub fn draw(pm: &mut PixmapMut, font: &Font, text: &str, x: f32, baseline: f32, px: f32, rgb: (u8, u8, u8)) {
+pub fn draw(
+    pm: &mut PixmapMut,
+    font: &Font,
+    text: &str,
+    x: f32,
+    baseline: f32,
+    px: f32,
+    rgb: (u8, u8, u8),
+) {
     let (w, h) = (pm.width() as i32, pm.height() as i32);
     let data = pm.data_mut();
     let mut pen = x;

@@ -2,7 +2,10 @@
 
 use std::f32::consts::TAU;
 
-use tiny_skia::{Color, FillRule, LineCap, LineJoin, Paint, PathBuilder, PixmapMut, Stroke as SkStroke, Transform};
+use tiny_skia::{
+    Color, FillRule, LineCap, LineJoin, Paint, PathBuilder, PixmapMut, Stroke as SkStroke,
+    Transform,
+};
 
 pub type Pt = (f32, f32);
 
@@ -109,7 +112,13 @@ pub fn draw(pm: &mut PixmapMut, s: &Stroke) {
         }
         if let Some(path) = pb.finish() {
             if closed && s.fill {
-                pm.fill_path(&path, &paint, FillRule::Winding, Transform::identity(), None);
+                pm.fill_path(
+                    &path,
+                    &paint,
+                    FillRule::Winding,
+                    Transform::identity(),
+                    None,
+                );
             }
             pm.stroke_path(&path, &paint, &st, Transform::identity(), None);
         }
@@ -149,7 +158,14 @@ mod tests {
     use super::*;
 
     fn stroke(kind: Kind, pts: &[Pt]) -> Stroke {
-        Stroke { kind, points: pts.to_vec(), color: (0, 0, 0), alpha: 255, width: 4.0, fill: false }
+        Stroke {
+            kind,
+            points: pts.to_vec(),
+            color: (0, 0, 0),
+            alpha: 255,
+            width: 4.0,
+            fill: false,
+        }
     }
 
     #[test]

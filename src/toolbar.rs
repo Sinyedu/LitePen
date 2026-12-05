@@ -4,10 +4,11 @@
 use std::f32::consts::TAU;
 
 use tiny_skia::{
-    Color, FillRule, LineCap, LineJoin, Paint, Path, PathBuilder, PixmapMut, Rect, Stroke, Transform,
+    Color, FillRule, LineCap, LineJoin, Paint, Path, PathBuilder, PixmapMut, Rect, Stroke,
+    Transform,
 };
 
-use crate::{text, App, COLORS, COLOR_NAMES};
+use crate::{App, COLOR_NAMES, COLORS, text};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Tool {
@@ -92,7 +93,11 @@ pub const MAX_WIDTH: f32 = 40.0;
 /// Button groups, with a slightly larger gap between groups.
 fn groups() -> Vec<Vec<Item>> {
     vec![
-        vec![Item::Tool(Tool::Pen), Item::Tool(Tool::Highlighter), Item::Tool(Tool::Eraser)],
+        vec![
+            Item::Tool(Tool::Pen),
+            Item::Tool(Tool::Highlighter),
+            Item::Tool(Tool::Eraser),
+        ],
         vec![
             Item::Tool(Tool::Line),
             Item::Tool(Tool::Arrow),
@@ -101,7 +106,10 @@ fn groups() -> Vec<Vec<Item>> {
             Item::Tool(Tool::Polygon),
             Item::Fill,
         ],
-        (0..COLORS.len()).map(Item::Color).chain([Item::Picker, Item::Size]).collect(),
+        (0..COLORS.len())
+            .map(Item::Color)
+            .chain([Item::Picker, Item::Size])
+            .collect(),
         vec![Item::Snapshot, Item::Undo, Item::Clear],
         vec![Item::Dock, Item::PassThrough, Item::Quit],
     ]
@@ -128,7 +136,10 @@ struct Layout {
 
 impl Layout {
     fn rect_of(&self, item: Item) -> Option<Rect> {
-        self.buttons.iter().find(|(_, i)| *i == item).map(|(r, _)| *r)
+        self.buttons
+            .iter()
+            .find(|(_, i)| *i == item)
+            .map(|(r, _)| *r)
     }
 }
 
@@ -188,7 +199,10 @@ fn popup_geom(l: &Layout, v: View, popup: Popup) -> PopupGeom {
     let anchor = l.rect_of(anchor_item).unwrap_or(l.bar);
     let (pw, ph) = match popup {
         Popup::Color => ((PP * 3.0 + SV + HUE_W) * k, (PP * 2.0 + SV) * k),
-        Popup::Size => ((PP * 2.0 + SIZE_W) * k, (PP * 3.0 + SIZE_TRACK + SIZE_PREVIEW) * k),
+        Popup::Size => (
+            (PP * 2.0 + SIZE_W) * k,
+            (PP * 3.0 + SIZE_TRACK + SIZE_PREVIEW) * k,
+        ),
     };
     let (x, y) = match v.dock {
         Dock::Top => (anchor.left(), l.bar.bottom() + 6.0 * k),
@@ -204,8 +218,15 @@ fn popup_geom(l: &Layout, v: View, popup: Popup) -> PopupGeom {
             (sv, hue)
         }
         Popup::Size => {
-            let track = Rect::from_xywh(x + PP * k, y + PP * k, SIZE_W * k, SIZE_TRACK * k).unwrap();
-            let prev = Rect::from_xywh(track.left(), track.bottom() + PP * k, SIZE_W * k, SIZE_PREVIEW * k).unwrap();
+            let track =
+                Rect::from_xywh(x + PP * k, y + PP * k, SIZE_W * k, SIZE_TRACK * k).unwrap();
+            let prev = Rect::from_xywh(
+                track.left(),
+                track.bottom() + PP * k,
+                SIZE_W * k,
+                SIZE_PREVIEW * k,
+            )
+            .unwrap();
             (track, prev)
         }
     };
@@ -218,7 +239,11 @@ fn contains(r: &Rect, x: f32, y: f32) -> bool {
 
 /// The button under (x, y), if any.
 pub fn hit(v: View, x: f32, y: f32) -> Option<Item> {
-    layout(v).buttons.into_iter().find(|(r, _)| contains(r, x, y)).map(|(_, i)| i)
+    layout(v)
+        .buttons
+        .into_iter()
+        .find(|(r, _)| contains(r, x, y))
+        .map(|(_, i)| i)
 }
 
 /// True if (x, y) is on the bar (padding included) or on the open popup.
@@ -319,11 +344,22 @@ fn paint(c: (u8, u8, u8), a: u8) -> Paint<'static> {
 }
 
 fn fill(pm: Pm, path: &Path, c: (u8, u8, u8), a: u8) {
-    pm.fill_path(path, &paint(c, a), FillRule::Winding, Transform::identity(), None);
+    pm.fill_path(
+        path,
+        &paint(c, a),
+        FillRule::Winding,
+        Transform::identity(),
+        None,
+    );
 }
 
 fn outline(pm: Pm, path: &Path, w: f32, c: (u8, u8, u8), a: u8) {
-    let st = Stroke { width: w, line_cap: LineCap::Round, line_join: LineJoin::Round, ..Default::default() };
+    let st = Stroke {
+        width: w,
+        line_cap: LineCap::Round,
+        line_join: LineJoin::Round,
+        ..Default::default()
+    };
     pm.stroke_path(path, &paint(c, a), &st, Transform::identity(), None);
 }
 
@@ -382,22 +418,84 @@ fn draw_icon(pm: Pm, app: &App, item: Item, c: (f32, f32), k: f32) {
     match item {
         Item::Tool(Tool::Pen) => poly(
             pm,
-            &[(cx - d, cy + d * 0.3), (cx - d * 0.5, cy - d * 0.7), (cx, cy + d * 0.5), (cx + d * 0.5, cy - d * 0.6), (cx + d, cy + d * 0.1)],
-            false, w, fg, 255,
+            &[
+                (cx - d, cy + d * 0.3),
+                (cx - d * 0.5, cy - d * 0.7),
+                (cx, cy + d * 0.5),
+                (cx + d * 0.5, cy - d * 0.6),
+                (cx + d, cy + d * 0.1),
+            ],
+            false,
+            w,
+            fg,
+            255,
         ),
-        Item::Tool(Tool::Highlighter) => poly(pm, &[(cx - d, cy + d), (cx + d, cy - d)], false, 9.0 * k, (250, 200, 20), 190),
+        Item::Tool(Tool::Highlighter) => poly(
+            pm,
+            &[(cx - d, cy + d), (cx + d, cy - d)],
+            false,
+            9.0 * k,
+            (250, 200, 20),
+            190,
+        ),
         Item::Tool(Tool::Eraser) => {
-            poly(pm, &[(cx - d, cy + d * 0.3), (cx - d * 0.2, cy - d * 0.8), (cx + d, cy - d * 0.1), (cx + d * 0.2, cy + d * 0.9)], true, w, fg, 255);
-            poly(pm, &[(cx - d * 0.3, cy + d * 0.5), (cx + d * 0.5, cy - d * 0.3)], false, w, fg, 255);
+            poly(
+                pm,
+                &[
+                    (cx - d, cy + d * 0.3),
+                    (cx - d * 0.2, cy - d * 0.8),
+                    (cx + d, cy - d * 0.1),
+                    (cx + d * 0.2, cy + d * 0.9),
+                ],
+                true,
+                w,
+                fg,
+                255,
+            );
+            poly(
+                pm,
+                &[(cx - d * 0.3, cy + d * 0.5), (cx + d * 0.5, cy - d * 0.3)],
+                false,
+                w,
+                fg,
+                255,
+            );
         }
-        Item::Tool(Tool::Line) => poly(pm, &[(cx - d, cy + d), (cx + d, cy - d)], false, w, fg, 255),
+        Item::Tool(Tool::Line) => {
+            poly(pm, &[(cx - d, cy + d), (cx + d, cy - d)], false, w, fg, 255)
+        }
         Item::Tool(Tool::Arrow) => {
             poly(pm, &[(cx - d, cy + d), (cx + d, cy - d)], false, w, fg, 255);
-            poly(pm, &[(cx + d * 0.1, cy - d), (cx + d, cy - d), (cx + d, cy - d * 0.1)], false, w, fg, 255);
+            poly(
+                pm,
+                &[
+                    (cx + d * 0.1, cy - d),
+                    (cx + d, cy - d),
+                    (cx + d, cy - d * 0.1),
+                ],
+                false,
+                w,
+                fg,
+                255,
+            );
         }
-        Item::Tool(Tool::Rect) => poly(pm, &[(cx - d, cy - d * 0.7), (cx + d, cy - d * 0.7), (cx + d, cy + d * 0.7), (cx - d, cy + d * 0.7)], true, w, fg, 255),
+        Item::Tool(Tool::Rect) => poly(
+            pm,
+            &[
+                (cx - d, cy - d * 0.7),
+                (cx + d, cy - d * 0.7),
+                (cx + d, cy + d * 0.7),
+                (cx - d, cy + d * 0.7),
+            ],
+            true,
+            w,
+            fg,
+            255,
+        ),
         Item::Tool(Tool::Ellipse) => {
-            if let Some(p) = Rect::from_xywh(cx - d, cy - d * 0.75, 2.0 * d, 1.5 * d).and_then(PathBuilder::from_oval) {
+            if let Some(p) = Rect::from_xywh(cx - d, cy - d * 0.75, 2.0 * d, 1.5 * d)
+                .and_then(PathBuilder::from_oval)
+            {
                 outline(pm, &p, w, fg, 255);
             }
         }
@@ -412,7 +510,9 @@ fn draw_icon(pm: Pm, app: &App, item: Item, c: (f32, f32), k: f32) {
             poly(pm, &pts, true, w, fg, 255);
         }
         Item::Fill => {
-            if let Some(p) = Rect::from_xywh(cx - d * 0.8, cy - d * 0.8, d * 1.6, d * 1.6).map(PathBuilder::from_rect) {
+            if let Some(p) = Rect::from_xywh(cx - d * 0.8, cy - d * 0.8, d * 1.6, d * 1.6)
+                .map(PathBuilder::from_rect)
+            {
                 fill(pm, &p, fg, 255);
             }
         }
@@ -424,34 +524,126 @@ fn draw_icon(pm: Pm, app: &App, item: Item, c: (f32, f32), k: f32) {
             for i in 0..12 {
                 let t = TAU * i as f32 / 12.0;
                 let rgb = hsv_to_rgb((i as f32 * 30.0, 1.0, 1.0));
-                dot(pm, (cx + 8.5 * k * t.cos(), cy + 8.5 * k * t.sin()), 2.4 * k, rgb);
+                dot(
+                    pm,
+                    (cx + 8.5 * k * t.cos(), cy + 8.5 * k * t.sin()),
+                    2.4 * k,
+                    rgb,
+                );
             }
             dot(pm, c, 5.0 * k, app.color);
             ring(pm, c, 5.0 * k, 1.0 * k, (255, 255, 255));
         }
         Item::Size => {
             // Slider track with a knob sized by the current width.
-            poly(pm, &[(cx - d, cy), (cx + d, cy)], false, 1.6 * k, (150, 150, 160), 255);
+            poly(
+                pm,
+                &[(cx - d, cy), (cx + d, cy)],
+                false,
+                1.6 * k,
+                (150, 150, 160),
+                255,
+            );
             dot(pm, c, (app.width() * 0.5).clamp(2.5, 8.0) * k, fg);
         }
         Item::Snapshot => {
-            poly(pm, &[(cx - d, cy - d * 0.55), (cx + d, cy - d * 0.55), (cx + d, cy + d * 0.8), (cx - d, cy + d * 0.8)], true, w, fg, 255);
-            poly(pm, &[(cx - d * 0.45, cy - d * 0.55), (cx - d * 0.25, cy - d * 0.95), (cx + d * 0.25, cy - d * 0.95), (cx + d * 0.45, cy - d * 0.55)], false, w, fg, 255);
+            poly(
+                pm,
+                &[
+                    (cx - d, cy - d * 0.55),
+                    (cx + d, cy - d * 0.55),
+                    (cx + d, cy + d * 0.8),
+                    (cx - d, cy + d * 0.8),
+                ],
+                true,
+                w,
+                fg,
+                255,
+            );
+            poly(
+                pm,
+                &[
+                    (cx - d * 0.45, cy - d * 0.55),
+                    (cx - d * 0.25, cy - d * 0.95),
+                    (cx + d * 0.25, cy - d * 0.95),
+                    (cx + d * 0.45, cy - d * 0.55),
+                ],
+                false,
+                w,
+                fg,
+                255,
+            );
             ring(pm, (cx, cy + d * 0.1), d * 0.42, w, fg);
         }
         Item::Undo => {
-            poly(pm, &[(cx - d, cy), (cx + d * 0.4, cy)], false, 2.5 * k, fg, 255);
-            poly(pm, &[(cx - d * 0.3, cy - d * 0.7), (cx - d, cy), (cx - d * 0.3, cy + d * 0.7)], false, 2.5 * k, fg, 255);
+            poly(
+                pm,
+                &[(cx - d, cy), (cx + d * 0.4, cy)],
+                false,
+                2.5 * k,
+                fg,
+                255,
+            );
+            poly(
+                pm,
+                &[
+                    (cx - d * 0.3, cy - d * 0.7),
+                    (cx - d, cy),
+                    (cx - d * 0.3, cy + d * 0.7),
+                ],
+                false,
+                2.5 * k,
+                fg,
+                255,
+            );
         }
         Item::Clear => {
-            poly(pm, &[(cx - d, cy - d * 0.5), (cx + d, cy - d * 0.5)], false, w, fg, 255);
-            poly(pm, &[(cx - d * 0.35, cy - d * 0.5), (cx - d * 0.35, cy - d * 0.95), (cx + d * 0.35, cy - d * 0.95), (cx + d * 0.35, cy - d * 0.5)], false, w, fg, 255);
-            poly(pm, &[(cx - d * 0.7, cy - d * 0.5), (cx - d * 0.5, cy + d), (cx + d * 0.5, cy + d), (cx + d * 0.7, cy - d * 0.5)], true, w, fg, 255);
+            poly(
+                pm,
+                &[(cx - d, cy - d * 0.5), (cx + d, cy - d * 0.5)],
+                false,
+                w,
+                fg,
+                255,
+            );
+            poly(
+                pm,
+                &[
+                    (cx - d * 0.35, cy - d * 0.5),
+                    (cx - d * 0.35, cy - d * 0.95),
+                    (cx + d * 0.35, cy - d * 0.95),
+                    (cx + d * 0.35, cy - d * 0.5),
+                ],
+                false,
+                w,
+                fg,
+                255,
+            );
+            poly(
+                pm,
+                &[
+                    (cx - d * 0.7, cy - d * 0.5),
+                    (cx - d * 0.5, cy + d),
+                    (cx + d * 0.5, cy + d),
+                    (cx + d * 0.7, cy - d * 0.5),
+                ],
+                true,
+                w,
+                fg,
+                255,
+            );
         }
         Item::Dock => {
             // A screen with a filled strip on the side the bar is docked to.
             let (sx, sy, sw, sh) = (cx - d, cy - d * 0.75, 2.0 * d, 1.5 * d);
-            poly(pm, &[(sx, sy), (sx + sw, sy), (sx + sw, sy + sh), (sx, sy + sh)], true, 1.6 * k, fg, 255);
+            poly(
+                pm,
+                &[(sx, sy), (sx + sw, sy), (sx + sw, sy + sh), (sx, sy + sh)],
+                true,
+                1.6 * k,
+                fg,
+                255,
+            );
             let strip = match app.dock {
                 Dock::Top => Rect::from_xywh(sx, sy, sw, sh * 0.35),
                 Dock::Left => Rect::from_xywh(sx, sy, sw * 0.3, sh),
@@ -474,8 +666,22 @@ fn draw_icon(pm: Pm, app: &App, item: Item, c: (f32, f32), k: f32) {
         }
         Item::Quit => {
             let red = (240, 90, 90);
-            poly(pm, &arc(cx, cy + d * 0.1, d, -60.0, 240.0), false, 2.5 * k, red, 255);
-            poly(pm, &[(cx, cy - d * 1.1), (cx, cy - d * 0.1)], false, 2.5 * k, red, 255);
+            poly(
+                pm,
+                &arc(cx, cy + d * 0.1, d, -60.0, 240.0),
+                false,
+                2.5 * k,
+                red,
+                255,
+            );
+            poly(
+                pm,
+                &[(cx, cy - d * 1.1), (cx, cy - d * 0.1)],
+                false,
+                2.5 * k,
+                red,
+                255,
+            );
         }
     }
 }
@@ -495,7 +701,11 @@ fn draw_color_popup(pm: Pm, app: &App, g: &PopupGeom, k: f32) {
         let (sw, sh) = (g.a.width() as i32, g.a.height() as i32);
         for py in 0..sh {
             for px in 0..sw {
-                put(x0 + px, y0 + py, hsv_to_rgb((hue_deg, px as f32 / sw as f32, 1.0 - py as f32 / sh as f32)));
+                put(
+                    x0 + px,
+                    y0 + py,
+                    hsv_to_rgb((hue_deg, px as f32 / sw as f32, 1.0 - py as f32 / sh as f32)),
+                );
             }
         }
         let (hx0, hw) = (g.b.left() as i32, g.b.width() as i32);
@@ -507,7 +717,10 @@ fn draw_color_popup(pm: Pm, app: &App, g: &PopupGeom, k: f32) {
         }
     }
     let (_, sat, val) = app.hsv;
-    let m = (g.a.left() + sat * g.a.width(), g.a.top() + (1.0 - val) * g.a.height());
+    let m = (
+        g.a.left() + sat * g.a.width(),
+        g.a.top() + (1.0 - val) * g.a.height(),
+    );
     ring(pm, m, 6.0 * k, 2.5 * k, (20, 20, 20));
     ring(pm, m, 6.0 * k, 1.2 * k, (255, 255, 255));
     let hy = g.b.top() + hue_deg / 360.0 * g.b.height();
@@ -520,19 +733,46 @@ fn draw_size_popup(pm: Pm, app: &App, g: &PopupGeom, k: f32) {
     let t = (app.width() - MIN_WIDTH) / (MAX_WIDTH - MIN_WIDTH);
     let cy = g.a.top() + g.a.height() / 2.0;
     let knob_x = g.a.left() + 8.0 * k + t * (g.a.width() - 16.0 * k);
-    poly(pm, &[(g.a.left() + 8.0 * k, cy), (g.a.right() - 8.0 * k, cy)], false, 4.0 * k, (80, 80, 90), 255);
-    poly(pm, &[(g.a.left() + 8.0 * k, cy), (knob_x, cy)], false, 4.0 * k, (200, 200, 210), 255);
+    poly(
+        pm,
+        &[(g.a.left() + 8.0 * k, cy), (g.a.right() - 8.0 * k, cy)],
+        false,
+        4.0 * k,
+        (80, 80, 90),
+        255,
+    );
+    poly(
+        pm,
+        &[(g.a.left() + 8.0 * k, cy), (knob_x, cy)],
+        false,
+        4.0 * k,
+        (200, 200, 210),
+        255,
+    );
     dot(pm, (knob_x, cy), 8.0 * k, (245, 245, 250));
 
     // Live preview of the real stroke (its width is in screen pixels, not UI-scaled).
     let (width, alpha) = app.stroke_style();
     let pcy = g.b.top() + g.b.height() / 2.0;
     if app.tool == Tool::Eraser {
-        ring(pm, (g.b.left() + g.b.width() / 2.0, pcy), app.width().min(g.b.height() / 2.0), 1.5 * k, (235, 235, 240));
+        ring(
+            pm,
+            (g.b.left() + g.b.width() / 2.0, pcy),
+            app.width().min(g.b.height() / 2.0),
+            1.5 * k,
+            (235, 235, 240),
+        );
     } else {
         let w = width.min(g.b.height());
         let pad = w / 2.0 + 2.0 * k;
-        poly(pm, &[(g.b.left() + pad, pcy), (g.b.right() - pad, pcy)], false, w, app.color, alpha);
+        poly(
+            pm,
+            &[(g.b.left() + pad, pcy), (g.b.right() - pad, pcy)],
+            false,
+            w,
+            app.color,
+            alpha,
+        );
     }
 }
 
@@ -549,7 +789,13 @@ pub fn draw(pm: Pm, app: &App, v: View) {
                 outline(pm, &p, 1.5 * k, (255, 255, 255), 200);
             }
         }
-        draw_icon(pm, app, *item, (r.left() + r.width() / 2.0, r.top() + r.height() / 2.0), k);
+        draw_icon(
+            pm,
+            app,
+            *item,
+            (r.left() + r.width() / 2.0, r.top() + r.height() / 2.0),
+            k,
+        );
     }
     if let Some(popup) = app.popup {
         let g = popup_geom(&l, v, popup);
@@ -600,7 +846,10 @@ fn pill(pm: Pm, app: &App, msg: &str, place: Place, k: f32) {
     let px = 13.0 * k.max(0.8);
     let (ascent, descent) = text::vertical(font, px);
     let (pad_x, pad_y) = (9.0 * k, 5.0 * k);
-    let (w, h) = (text::measure(font, msg, px) + 2.0 * pad_x, ascent - descent + 2.0 * pad_y);
+    let (w, h) = (
+        text::measure(font, msg, px) + 2.0 * pad_x,
+        ascent - descent + 2.0 * pad_y,
+    );
     let (x, y) = match place {
         Place::Below(cx, y) => (cx - w / 2.0, y),
         Place::Right(x, cy) => (x, cy - h / 2.0),
@@ -611,7 +860,15 @@ fn pill(pm: Pm, app: &App, msg: &str, place: Place, k: f32) {
     if let Some(p) = Rect::from_xywh(x, y, w, h).and_then(|r| rrect(r, 6.0 * k)) {
         fill(pm, &p, (18, 18, 22), 245);
     }
-    text::draw(pm, font, msg, x + pad_x, y + pad_y + ascent, px, (240, 240, 245));
+    text::draw(
+        pm,
+        font,
+        msg,
+        x + pad_x,
+        y + pad_y + ascent,
+        px,
+        (240, 240, 245),
+    );
 }
 
 pub fn tooltip_text(app: &App, item: Item) -> String {
@@ -637,7 +894,10 @@ pub fn tooltip_text(app: &App, item: Item) -> String {
         Item::Snapshot => "Snapshot: save a PNG of the screen to Pictures\\Litepen (S)".into(),
         Item::Undo => "Undo last drawing (Z)".into(),
         Item::Clear => "Clear all drawings (C)".into(),
-        Item::Dock => format!("Move toolbar: now on the {}. Click to switch side", app.dock.name()),
+        Item::Dock => format!(
+            "Move toolbar: now on the {}. Click to switch side",
+            app.dock.name()
+        ),
         Item::PassThrough if app.drawing => {
             "Use the mouse normally (click-through). Pick any tool to draw again".into()
         }
@@ -656,7 +916,13 @@ mod tests {
 
     #[test]
     fn hsv_round_trips() {
-        for rgb in [(230, 40, 40), (40, 120, 240), (255, 255, 255), (0, 0, 0), (250, 200, 20)] {
+        for rgb in [
+            (230, 40, 40),
+            (40, 120, 240),
+            (255, 255, 255),
+            (0, 0, 0),
+            (250, 200, 20),
+        ] {
             let back = hsv_to_rgb(rgb_to_hsv(rgb));
             for (a, b) in [(rgb.0, back.0), (rgb.1, back.1), (rgb.2, back.2)] {
                 assert!((a as i32 - b as i32).abs() <= 1, "{rgb:?} -> {back:?}");
@@ -672,11 +938,25 @@ mod tests {
                 let v = view(dock, w, h);
                 let l = layout(v);
                 for (i, (a, _)) in l.buttons.iter().enumerate() {
-                    assert!(a.left() >= l.bar.left() && a.right() <= l.bar.right(), "{dock:?}");
-                    assert!(a.top() >= l.bar.top() && a.bottom() <= l.bar.bottom(), "{dock:?}");
-                    assert!(a.right() <= w && a.bottom() <= h, "{dock:?} {w}x{h} off-screen");
+                    assert!(
+                        a.left() >= l.bar.left() && a.right() <= l.bar.right(),
+                        "{dock:?}"
+                    );
+                    assert!(
+                        a.top() >= l.bar.top() && a.bottom() <= l.bar.bottom(),
+                        "{dock:?}"
+                    );
+                    assert!(
+                        a.right() <= w && a.bottom() <= h,
+                        "{dock:?} {w}x{h} off-screen"
+                    );
                     for (b, _) in &l.buttons[i + 1..] {
-                        assert!(a.right() <= b.left() || b.right() <= a.left() || a.bottom() <= b.top() || b.bottom() <= a.top());
+                        assert!(
+                            a.right() <= b.left()
+                                || b.right() <= a.left()
+                                || a.bottom() <= b.top()
+                                || b.bottom() <= a.top()
+                        );
                     }
                 }
             }

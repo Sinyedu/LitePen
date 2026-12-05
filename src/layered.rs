@@ -9,13 +9,13 @@ use std::ptr::{null, null_mut};
 
 use windows_sys::Win32::Foundation::{HWND, POINT, RECT, SIZE};
 use windows_sys::Win32::Graphics::Gdi::{
-    CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GetDC, ReleaseDC, SelectObject,
-    AC_SRC_ALPHA, AC_SRC_OVER, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, BLENDFUNCTION, DIB_RGB_COLORS,
-    HBITMAP, HDC, HGDIOBJ,
+    AC_SRC_ALPHA, AC_SRC_OVER, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION,
+    CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDC, HBITMAP,
+    HDC, HGDIOBJ, ReleaseDC, SelectObject,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetWindowLongPtrW, GetWindowRect, SetWindowLongPtrW, SystemParametersInfoW, UpdateLayeredWindow, GWL_EXSTYLE,
-    SPI_GETWORKAREA, ULW_ALPHA, WS_EX_LAYERED, WS_EX_TRANSPARENT,
+    GWL_EXSTYLE, GetWindowLongPtrW, GetWindowRect, SPI_GETWORKAREA, SetWindowLongPtrW,
+    SystemParametersInfoW, ULW_ALPHA, UpdateLayeredWindow, WS_EX_LAYERED, WS_EX_TRANSPARENT,
 };
 
 pub struct Layered {
@@ -40,7 +40,15 @@ impl Layered {
             let screen = GetDC(null_mut());
             let mem = CreateCompatibleDC(screen);
             ReleaseDC(null_mut(), screen);
-            Self { hwnd, mem, bmp: null_mut(), old: null_mut(), bits: null_mut(), w: 0, h: 0 }
+            Self {
+                hwnd,
+                mem,
+                bmp: null_mut(),
+                old: null_mut(),
+                bits: null_mut(),
+                w: 0,
+                h: 0,
+            }
         }
     }
 
@@ -78,7 +86,8 @@ impl Layered {
                 info.bmiHeader.biBitCount = 32;
                 info.bmiHeader.biCompression = BI_RGB;
                 let mut bits = null_mut();
-                let bmp = CreateDIBSection(self.mem, &info, DIB_RGB_COLORS, &mut bits, null_mut(), 0);
+                let bmp =
+                    CreateDIBSection(self.mem, &info, DIB_RGB_COLORS, &mut bits, null_mut(), 0);
                 if bmp.is_null() || bits.is_null() {
                     return None;
                 }
@@ -99,7 +108,9 @@ impl Layered {
             return;
         }
         // SAFETY: same buffer as in `buffer`.
-        let px = unsafe { std::slice::from_raw_parts_mut(self.bits, self.w as usize * self.h as usize * 4) };
+        let px = unsafe {
+            std::slice::from_raw_parts_mut(self.bits, self.w as usize * self.h as usize * 4)
+        };
         for p in px.chunks_exact_mut(4) {
             p.swap(0, 2);
         }
@@ -107,10 +118,18 @@ impl Layered {
         // Windows requires a size whenever a source bitmap is given (a null size is rejected and the
         // window just stays blank). Use the window's own current size so the call can never resize
         // it; sizing it from our bitmap once shrank the window on every redraw.
-        let mut rect = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+        let mut rect = RECT {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        };
         // SAFETY: writes a RECT through a pointer to a local.
         unsafe { GetWindowRect(self.hwnd, &mut rect) };
-        let size = SIZE { cx: rect.right - rect.left, cy: rect.bottom - rect.top };
+        let size = SIZE {
+            cx: rect.right - rect.left,
+            cy: rect.bottom - rect.top,
+        };
         let blend = BLENDFUNCTION {
             BlendOp: AC_SRC_OVER as u8,
             BlendFlags: 0,
@@ -120,7 +139,17 @@ impl Layered {
         // SAFETY: all pointers refer to locals that outlive the call. A null position keeps the
         // window where it is, and `size` is its current size, so nothing moves or resizes.
         unsafe {
-            UpdateLayeredWindow(self.hwnd, null_mut(), null(), &size, self.mem, &src, 0, &blend, ULW_ALPHA);
+            UpdateLayeredWindow(
+                self.hwnd,
+                null_mut(),
+                null(),
+                &size,
+                self.mem,
+                &src,
+                0,
+                &blend,
+                ULW_ALPHA,
+            );
         }
     }
 
@@ -149,11 +178,22 @@ impl Drop for Layered {
 
 /// The primary monitor's work area (the screen minus the taskbar) as (x, y, width, height).
 pub fn work_area() -> Option<(i32, i32, u32, u32)> {
-    let mut r = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+    let mut r = RECT {
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+    };
     // SAFETY: SPI_GETWORKAREA writes a RECT through the pointer, which refers to a local.
     let ok = unsafe { SystemParametersInfoW(SPI_GETWORKAREA, 0, (&mut r as *mut RECT).cast(), 0) };
-    (ok != 0 && r.right > r.left && r.bottom > r.top)
-        .then(|| (r.left, r.top, (r.right - r.left) as u32, (r.bottom - r.top) as u32))
+    (ok != 0 && r.right > r.left && r.bottom > r.top).then(|| {
+        (
+            r.left,
+            r.top,
+            (r.right - r.left) as u32,
+            (r.bottom - r.top) as u32,
+        )
+    })
 }
 
 #[cfg(test)]
@@ -169,8 +209,18 @@ mod tests {
         // SAFETY: STATIC is a system class; the hidden test window owns no borrowed data.
         let hwnd = unsafe {
             CreateWindowExW(
-                WS_EX_TOOLWINDOW, class.as_ptr(), null(), WS_POPUP,
-                0, 0, 16, 16, null_mut(), null_mut(), null_mut(), null(),
+                WS_EX_TOOLWINDOW,
+                class.as_ptr(),
+                null(),
+                WS_POPUP,
+                0,
+                0,
+                16,
+                16,
+                null_mut(),
+                null_mut(),
+                null_mut(),
+                null(),
             )
         };
         assert!(!hwnd.is_null(), "{}", std::io::Error::last_os_error());
