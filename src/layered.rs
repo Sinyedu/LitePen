@@ -1,0 +1,123 @@
+//! Per-pixel-alpha layered window presentation (UpdateLayeredWindow).
+//!
+//! Why not a plain transparent window: with real per-pixel alpha, pixels whose alpha is 0 let
+//! mouse input through to the apps below (so the toolbar can stay clickable in click-through
+//! mode while everything else passes), and browsers don't treat the overlay as an opaque window
+//! covering their page (which makes Chromium stop painting videos underneath).
+
+use std::ptr::{null, null_mut};
+
+use windows_sys::Win32::Foundation::{HWND, POINT, SIZE};
+use windows_sys::Win32::Graphics::Gdi::{
+    CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GetDC, ReleaseDC, SelectObject,
+    AC_SRC_ALPHA, AC_SRC_OVER, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, BLENDFUNCTION, DIB_RGB_COLORS,
+    HBITMAP, HDC, HGDIOBJ,
+};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    GetWindowLongPtrW, SetWindowLongPtrW, UpdateLayeredWindow, GWL_EXSTYLE, ULW_ALPHA, WS_EX_LAYERED,
+};
+
+pub struct Layered {
+    hwnd: HWND,
+    mem: HDC,
+    bmp: HBITMAP,
+    old: HGDIOBJ,
+    bits: *mut u8,
+    w: u32,
+    h: u32,
+}
+
+impl Layered {
+    /// Turn the window behind `hwnd` into a layered window. Nothing shows until `present`.
+    pub fn new(hwnd: isize) -> Self {
+        let hwnd = hwnd as HWND;
+        // SAFETY: hwnd is a live window owned by this process; the DC is released right away
+        // after deriving a compatible memory DC from it.
+        unsafe {
+            let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED as isize);
+            let screen = GetDC(null_mut());
+            let mem = CreateCompatibleDC(screen);
+            ReleaseDC(null_mut(), screen);
+            Self { hwnd, mem, bmp: null_mut(), old: null_mut(), bits: null_mut(), w: 0, h: 0 }
+        }
+    }
+
+    /// The RGBA pixel buffer for a `w` x `h` frame, (re)allocated when the size changes.
+    /// Content is undefined; callers repaint every frame. Valid until the next call.
+    pub fn buffer(&mut self, w: u32, h: u32) -> Option<&mut [u8]> {
+        if self.bits.is_null() || (self.w, self.h) != (w, h) {
+            self.free_bitmap();
+            // SAFETY: standard top-down 32bpp DIB section; the returned memory lives as long as
+            // the bitmap, which we keep selected into `mem` until `free_bitmap`.
+            unsafe {
+                let mut info: BITMAPINFO = std::mem::zeroed();
+                info.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+                info.bmiHeader.biWidth = w as i32;
+                info.bmiHeader.biHeight = -(h as i32);
+                info.bmiHeader.biPlanes = 1;
+                info.bmiHeader.biBitCount = 32;
+                info.bmiHeader.biCompression = BI_RGB;
+                let mut bits = null_mut();
+                let bmp = CreateDIBSection(self.mem, &info, DIB_RGB_COLORS, &mut bits, null_mut(), 0);
+                if bmp.is_null() || bits.is_null() {
+                    return None;
+                }
+                self.old = SelectObject(self.mem, bmp);
+                self.bmp = bmp;
+                self.bits = bits.cast();
+                (self.w, self.h) = (w, h);
+            }
+        }
+        // SAFETY: `bits` points to w*h*4 bytes owned by the DIB section; &mut self guarantees
+        // exclusive access.
+        Some(unsafe { std::slice::from_raw_parts_mut(self.bits, w as usize * h as usize * 4) })
+    }
+
+    /// Show the buffer. It must hold premultiplied RGBA; this converts it to BGRA in place.
+    pub fn present(&mut self) {
+        if self.bits.is_null() {
+            return;
+        }
+        // SAFETY: same buffer as in `buffer`.
+        let px = unsafe { std::slice::from_raw_parts_mut(self.bits, self.w as usize * self.h as usize * 4) };
+        for p in px.chunks_exact_mut(4) {
+            p.swap(0, 2);
+        }
+        let size = SIZE { cx: self.w as i32, cy: self.h as i32 };
+        let src = POINT { x: 0, y: 0 };
+        let blend = BLENDFUNCTION {
+            BlendOp: AC_SRC_OVER as u8,
+            BlendFlags: 0,
+            SourceConstantAlpha: 255,
+            AlphaFormat: AC_SRC_ALPHA as u8,
+        };
+        // SAFETY: all pointers refer to locals that outlive the call; a null destination
+        // position keeps the window where the window manager put it.
+        unsafe {
+            UpdateLayeredWindow(self.hwnd, null_mut(), null(), &size, self.mem, &src, 0, &blend, ULW_ALPHA);
+        }
+    }
+
+    fn free_bitmap(&mut self) {
+        if !self.bmp.is_null() {
+            // SAFETY: restores the DC's original bitmap, then deletes ours.
+            unsafe {
+                SelectObject(self.mem, self.old);
+                DeleteObject(self.bmp);
+            }
+            self.bmp = null_mut();
+            self.bits = null_mut();
+        }
+    }
+}
+
+impl Drop for Layered {
+    fn drop(&mut self) {
+        self.free_bitmap();
+        // SAFETY: `mem` was created by CreateCompatibleDC and is no longer used.
+        unsafe {
+            DeleteDC(self.mem);
+        }
+    }
+}
