@@ -1,5 +1,8 @@
 //! Litepen: lightweight screen annotation overlay.
-//! Keys: 1-5 colour, [ / ] width, Z undo, C clear, Esc quit.
+//! Keys: P pen, H highlighter, E eraser, 1-5 colour, [ / ] width, Z undo, C clear, Esc quit.
+//! Global hotkey Ctrl+Alt+D toggles draw mode / click-through.
+
+mod toolbar;
 
 use std::{num::NonZeroU32, rc::Rc};
 
@@ -8,11 +11,12 @@ use global_hotkey::{
     GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState,
 };
 use softbuffer::{Context, Surface};
+use tiny_skia::{Color, LineCap, LineJoin, Paint, PathBuilder, Pixmap, Stroke as SkStroke, Transform};
+use toolbar::{Item, Tool};
 use tray_icon::{
     menu::{Menu, MenuEvent, MenuItem},
     Icon, TrayIconBuilder,
 };
-use tiny_skia::{Color, LineCap, LineJoin, Paint, PathBuilder, Pixmap, Stroke as SkStroke, Transform};
 use winit::{
     application::ApplicationHandler,
     dpi::PhysicalPosition,
@@ -22,7 +26,7 @@ use winit::{
     window::{Window, WindowId, WindowLevel},
 };
 
-const COLORS: [(u8, u8, u8); 5] = [
+pub const COLORS: [(u8, u8, u8); 5] = [
     (230, 40, 40),
     (40, 120, 240),
     (40, 190, 80),
@@ -30,9 +34,14 @@ const COLORS: [(u8, u8, u8); 5] = [
     (20, 20, 20),
 ];
 
+const HIGHLIGHT_ALPHA: u8 = 100;
+const HIGHLIGHT_WIDTH_MULT: f32 = 3.0;
+const ERASER_RADIUS: f32 = 10.0;
+
 struct Stroke {
     points: Vec<(f32, f32)>,
     color: (u8, u8, u8),
+    alpha: u8,
     width: f32,
 }
 
@@ -41,15 +50,17 @@ enum UserEvent {
     Quit,
 }
 
-struct App {
+pub struct App {
     drawing: bool,
     window: Option<Rc<Window>>,
     surface: Option<Surface<Rc<Window>, Rc<Window>>>,
     context: Option<Context<Rc<Window>>>,
     strokes: Vec<Stroke>,
     current: Option<Stroke>,
-    color: usize,
-    width: f32,
+    pub tool: Tool,
+    pub color: usize,
+    pub width: f32,
+    erasing: bool,
     cursor: PhysicalPosition<f64>,
 }
 
@@ -62,13 +73,24 @@ impl App {
             context: None,
             strokes: Vec::new(),
             current: None,
+            tool: Tool::Pen,
             color: 0,
-            width: 4.0,
+            width: 6.0,
+            erasing: false,
             cursor: PhysicalPosition::new(0.0, 0.0),
         }
     }
 
+    fn scale(&self) -> f32 {
+        self.window.as_ref().map_or(1.0, |w| w.scale_factor() as f32)
+    }
+
+    fn window_width(&self) -> f32 {
+        self.window.as_ref().map_or(0.0, |w| w.inner_size().width as f32)
+    }
+
     fn redraw(&mut self) {
+        let scale = self.scale();
         let (Some(window), Some(surface)) = (&self.window, &mut self.surface) else {
             return;
         };
@@ -83,6 +105,9 @@ impl App {
         for s in self.strokes.iter().chain(self.current.iter()) {
             draw_stroke(&mut pixmap, s);
         }
+        toolbar::draw(&mut pixmap, self, scale);
+        let Some(window) = &self.window else { return };
+        let Some(surface) = &mut self.surface else { return };
         let mut buf = surface.buffer_mut().unwrap();
         for (dst, px) in buf.iter_mut().zip(pixmap.pixels()) {
             // tiny-skia is premultiplied RGBA; softbuffer wants premultiplied ARGB.
@@ -98,6 +123,7 @@ impl App {
     fn toggle_mode(&mut self) {
         self.drawing = !self.drawing;
         self.current = None;
+        self.erasing = false;
         if let Some(w) = &self.window {
             let _ = w.set_cursor_hittest(self.drawing);
             if self.drawing {
@@ -111,11 +137,60 @@ impl App {
             w.request_redraw();
         }
     }
+
+    fn activate(&mut self, el: &ActiveEventLoop, item: Item) {
+        match item {
+            Item::Tool(t) => self.tool = t,
+            Item::Color(i) => {
+                self.color = i;
+                if self.tool == Tool::Eraser {
+                    self.tool = Tool::Pen;
+                }
+            }
+            Item::Width(w) => self.width = w,
+            Item::Undo => {
+                self.strokes.pop();
+            }
+            Item::Clear => self.strokes.clear(),
+            Item::PassThrough => self.toggle_mode(),
+            Item::Quit => el.exit(),
+        }
+        self.request_redraw();
+    }
+
+    fn erase_at(&mut self, x: f32, y: f32) {
+        let before = self.strokes.len();
+        self.strokes
+            .retain(|s| !stroke_hit(s, x, y, ERASER_RADIUS + s.width / 2.0));
+        if self.strokes.len() != before {
+            self.request_redraw();
+        }
+    }
+}
+
+/// True if (x, y) is within `r` of any segment of the stroke.
+fn stroke_hit(s: &Stroke, x: f32, y: f32, r: f32) -> bool {
+    let dist_sq = |a: (f32, f32), b: (f32, f32)| {
+        let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+        let len_sq = dx * dx + dy * dy;
+        let t = if len_sq == 0.0 {
+            0.0
+        } else {
+            (((x - a.0) * dx + (y - a.1) * dy) / len_sq).clamp(0.0, 1.0)
+        };
+        let (px, py) = (a.0 + t * dx - x, a.1 + t * dy - y);
+        px * px + py * py
+    };
+    match s.points.as_slice() {
+        [] => false,
+        [p] => dist_sq(*p, *p) <= r * r,
+        pts => pts.windows(2).any(|w| dist_sq(w[0], w[1]) <= r * r),
+    }
 }
 
 fn draw_stroke(pixmap: &mut Pixmap, s: &Stroke) {
     let mut paint = Paint::default();
-    paint.set_color(Color::from_rgba8(s.color.0, s.color.1, s.color.2, 255));
+    paint.set_color(Color::from_rgba8(s.color.0, s.color.1, s.color.2, s.alpha));
     paint.anti_alias = true;
     let stroke = SkStroke {
         width: s.width,
@@ -171,21 +246,39 @@ impl ApplicationHandler<UserEvent> for App {
             WindowEvent::Resized(_) => self.request_redraw(),
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor = position;
-                if let Some(s) = &mut self.current {
-                    s.points.push((position.x as f32, position.y as f32));
+                let (x, y) = (position.x as f32, position.y as f32);
+                if self.erasing {
+                    self.erase_at(x, y);
+                } else if let Some(s) = &mut self.current {
+                    s.points.push((x, y));
                     self.request_redraw();
                 }
             }
             WindowEvent::MouseInput { state, button: MouseButton::Left, .. } => match state {
                 ElementState::Pressed => {
-                    self.current = Some(Stroke {
-                        points: vec![(self.cursor.x as f32, self.cursor.y as f32)],
-                        color: COLORS[self.color],
-                        width: self.width,
-                    });
-                    self.request_redraw();
+                    let (x, y) = (self.cursor.x as f32, self.cursor.y as f32);
+                    if let Some(item) = toolbar::hit(self.window_width(), self.scale(), x, y) {
+                        self.activate(el, item);
+                    } else if self.tool == Tool::Eraser {
+                        self.erasing = true;
+                        self.erase_at(x, y);
+                    } else {
+                        let highlight = self.tool == Tool::Highlighter;
+                        self.current = Some(Stroke {
+                            points: vec![(x, y)],
+                            color: COLORS[self.color],
+                            alpha: if highlight { HIGHLIGHT_ALPHA } else { 255 },
+                            width: if highlight {
+                                self.width * HIGHLIGHT_WIDTH_MULT
+                            } else {
+                                self.width
+                            },
+                        });
+                        self.request_redraw();
+                    }
                 }
                 ElementState::Released => {
+                    self.erasing = false;
                     if let Some(s) = self.current.take() {
                         self.strokes.push(s);
                     }
@@ -194,26 +287,56 @@ impl ApplicationHandler<UserEvent> for App {
             WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
                 match event.logical_key.as_ref() {
                     Key::Named(NamedKey::Escape) => el.exit(),
-                    Key::Character(c) => match c {
-                        "1" | "2" | "3" | "4" | "5" => self.color = c.parse::<usize>().unwrap() - 1,
-                        "[" => self.width = (self.width - 1.0).max(1.0),
-                        "]" => self.width = (self.width + 1.0).min(60.0),
-                        "z" | "Z" => {
-                            self.strokes.pop();
-                            self.request_redraw();
+                    Key::Character(c) => {
+                        let item = match c {
+                            "1" | "2" | "3" | "4" | "5" => {
+                                Some(Item::Color(c.parse::<usize>().unwrap() - 1))
+                            }
+                            "p" | "P" => Some(Item::Tool(Tool::Pen)),
+                            "h" | "H" => Some(Item::Tool(Tool::Highlighter)),
+                            "e" | "E" => Some(Item::Tool(Tool::Eraser)),
+                            "z" | "Z" => Some(Item::Undo),
+                            "c" | "C" => Some(Item::Clear),
+                            "[" => Some(Item::Width((self.width - 1.0).max(1.0))),
+                            "]" => Some(Item::Width((self.width + 1.0).min(60.0))),
+                            _ => None,
+                        };
+                        if let Some(item) = item {
+                            self.activate(el, item);
                         }
-                        "c" | "C" => {
-                            self.strokes.clear();
-                            self.request_redraw();
-                        }
-                        _ => {}
-                    },
+                    }
                     _ => {}
                 }
             }
             _ => {}
         }
     }
+}
+
+/// Decode the embedded logo and downscale it to a tray-sized icon.
+fn tray_icon_from_logo() -> Icon {
+    const SIZE: u32 = 32;
+    let logo = Pixmap::decode_png(include_bytes!("../assets/logo/Litepen.png")).unwrap();
+    let mut out = Pixmap::new(SIZE, SIZE).unwrap();
+    let k = SIZE as f32 / logo.width() as f32;
+    out.draw_pixmap(
+        0,
+        0,
+        logo.as_ref(),
+        &tiny_skia::PixmapPaint { quality: tiny_skia::FilterQuality::Bicubic, ..Default::default() },
+        Transform::from_scale(k, k),
+        None,
+    );
+    // tiny-skia stores premultiplied pixels; the tray API wants straight RGBA.
+    let rgba: Vec<u8> = out
+        .pixels()
+        .iter()
+        .flat_map(|p| {
+            let c = p.demultiply();
+            [c.red(), c.green(), c.blue(), c.alpha()]
+        })
+        .collect();
+    Icon::from_rgba(rgba, SIZE, SIZE).unwrap()
 }
 
 fn main() {
@@ -247,12 +370,10 @@ fn main() {
         };
         let _ = proxy.send_event(ev);
     })));
-    // 16x16 solid red dot-ish square icon; replace with real artwork later.
-    let rgba: Vec<u8> = (0..16 * 16).flat_map(|_| [230u8, 40, 40, 255]).collect();
     let _tray = TrayIconBuilder::new()
         .with_menu(Box::new(menu))
         .with_tooltip("Litepen")
-        .with_icon(Icon::from_rgba(rgba, 16, 16).unwrap())
+        .with_icon(tray_icon_from_logo())
         .build()
         .unwrap();
 
